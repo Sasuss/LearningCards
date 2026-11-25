@@ -88,7 +88,10 @@
     "deleteText_one": "„{{name}}“ a jeho {{count}} karta (s videem) budou z tohoto zařízení odstraněny. Nelze vrátit zpět.",
     "deleteText_few": "„{{name}}“ a jeho {{count}} karty (s videi) budou z tohoto zařízení odstraněny. Nelze vrátit zpět.",
     "deleteText_many": "„{{name}}“ a jeho {{count}} karty (s videi) budou z tohoto zařízení odstraněny. Nelze vrátit zpět.",
-    "deleteText_other": "„{{name}}“ a jeho {{count}} karet (s videi) bude z tohoto zařízení odstraněno. Nelze vrátit zpět."
+    "deleteText_other": "„{{name}}“ a jeho {{count}} karet (s videi) bude z tohoto zařízení odstraněno. Nelze vrátit zpět.",
+    "tileLabel": "{{name}} – kliknutím otočíte",
+    "showAll": "Všechny karty",
+    "flipHint": "Kliknutím na kartu ji otočíte a uvidíte znak. Tužkou ji upravíte."
   },
   "card": {
     "add": "Přidat kartu",
@@ -108,7 +111,8 @@
     "suspendHint": "Pozastavené karty se při učení vynechávají.",
     "suspended": "Pozastaveno",
     "deleteTitle": "Smazat kartu?",
-    "deleteText": "„{{name}}“ i její pokrok budou odstraněny. Nelze vrátit zpět."
+    "deleteText": "„{{name}}“ i její pokrok budou odstraněny. Nelze vrátit zpět.",
+    "editNamed": "Upravit {{name}}"
   },
   "stage": {
     "new": "Nová",
@@ -234,11 +238,6 @@
     "direction": "Směr",
     "shuffle": "Zamíchat",
     "shuffleHint": "Náhodné pořadí místo pořadí v balíčku.",
-    "missedOnly": "Jen karty, které jsem nevěděl(a)",
-    "missedOnlyHint_one": "{{count}} karta nezodpovězena při posledním procvičování.",
-    "missedOnlyHint_few": "{{count}} karty nezodpovězeny při posledním procvičování.",
-    "missedOnlyHint_many": "{{count}} karty nezodpovězeno při posledním procvičování.",
-    "missedOnlyHint_other": "{{count}} karet nezodpovězeno při posledním procvičování.",
     "limit": "Délka sezení",
     "noLimit": "Bez omezení",
     "limitCards_one": "{{count}} karta",
@@ -250,7 +249,19 @@
     "estimate_many": "Asi {{count}} karty v tomto sezení.",
     "estimate_other": "Asi {{count}} karet v tomto sezení.",
     "newLimitReached": "Dnešní limit nových karet je vyčerpán. Zvyšte ho v Nastavení, nebo použijte Procvičování.",
-    "start": "Začít"
+    "start": "Začít",
+    "cards": "Karty",
+    "allCards": "Všechny karty",
+    "problemCards": "Často chybované",
+    "problemCardsHint_one": "{{count}} karta, ve které obvykle chybujete.",
+    "problemCardsHint_few": "{{count}} karty, ve kterých obvykle chybujete.",
+    "problemCardsHint_many": "{{count}} karty, ve kterých obvykle chybujete.",
+    "problemCardsHint_other": "{{count}} karet, ve kterých obvykle chybujete.",
+    "missedCards": "Chybné v minulém sezení",
+    "missedCardsHint_one": "{{count}} karta chybně v minulém sezení.",
+    "missedCardsHint_few": "{{count}} karty chybně v minulém sezení.",
+    "missedCardsHint_many": "{{count}} karty chybně v minulém sezení.",
+    "missedCardsHint_other": "{{count}} karet chybně v minulém sezení."
   },
   "direction": {
     "forward": "Slovo → znak",
@@ -266,14 +277,21 @@
     "exit": "Ukončit sezení",
     "progress": "Průběh sezení",
     "show": "Ukázat odpověď",
-    "spaceKey": "Mezerník",
     "missed": "Nevěděl(a)",
     "knew": "Věděl(a)",
     "caughtUp": "Vše hotovo!",
     "nextDue": "Další opakování: {{when}}.",
     "nothingDue": "Pro tyto balíčky není nic naplánováno.",
     "practiceAnyway": "Procvičit tyto balíčky",
-    "changeSetup": "Změnit balíčky"
+    "changeSetup": "Změnit balíčky",
+    "flipHint": "Kartu otočíte kliknutím nebo mezerníkem",
+    "flipLabel": "Karta – kliknutím otočíte",
+    "skip": "Přeskočit",
+    "skipHint": "Další karta bez označení, zda jste ji věděli",
+    "keysReview": "Mezerník otočit · 1–4 hodnotit · → přeskočit · Esc konec",
+    "keysPractice": "Mezerník otočit · 1 nevěděl(a) · 2 věděl(a) · → přeskočit · Esc konec",
+    "noProblems": "V těchto balíčcích nejsou žádné často chybované karty.",
+    "noMissed": "V posledním sezení jste v těchto balíčcích nechybovali."
   },
   "grade": {
     "again": "Znovu",
@@ -317,7 +335,11 @@
     "practiceMissed_few": "Procvičit {{count}} nezodpovězené karty",
     "practiceMissed_many": "Procvičit {{count}} nezodpovězené karty",
     "practiceMissed_other": "Procvičit {{count}} nezodpovězených karet",
-    "again": "Učit se znovu"
+    "again": "Učit se znovu",
+    "skipped_one": "{{count}} karta přeskočena bez hodnocení.",
+    "skipped_few": "{{count}} karty přeskočeny bez hodnocení.",
+    "skipped_many": "{{count}} karty přeskočeno bez hodnocení.",
+    "skipped_other": "{{count}} karet přeskočeno bez hodnocení."
   },
   "stats": {
     "title": "Statistiky",
@@ -414,5 +436,32 @@
     "wipeHint": "Odstraní z tohoto zařízení všechny balíčky, karty, videa i historii učení.",
     "wipeTitle": "Smazat všechna data?",
     "wipeText": "Vše, co Learning Cards na tomto zařízení uložily, bude smazáno včetně řady dní. Pokud byste data mohli potřebovat, nejdřív si stáhněte zálohu."
+  },
+  "problems": {
+    "title": "Často chybované",
+    "hint": "Karty, ve kterých jste chybovali aspoň v polovině posledních odpovědí (od 3 odpovědí). Zmizí, jakmile je budete umět.",
+    "badge": "Často chybujete",
+    "filter_one": "Často chybované ({{count}})",
+    "filter_few": "Často chybované ({{count}})",
+    "filter_many": "Často chybované ({{count}})",
+    "filter_other": "Často chybované ({{count}})",
+    "missedOf_one": "chyba {{misses}} z posledních {{count}}",
+    "missedOf_few": "chyby {{misses}} z posledních {{count}}",
+    "missedOf_many": "chyby {{misses}} z posledních {{count}}",
+    "missedOf_other": "chyby {{misses}} z posledních {{count}}",
+    "missRate": "Podíl chybných odpovědí v poslední době",
+    "practice_one": "Procvičit {{count}} kartu",
+    "practice_few": "Procvičit {{count}} karty",
+    "practice_many": "Procvičit {{count}} karty",
+    "practice_other": "Procvičit {{count}} karet",
+    "none": "Nic tu není – žádná karta vám teď nedělá potíže.",
+    "more_one": "…a ještě {{count}} další.",
+    "more_few": "…a ještě {{count}} další.",
+    "more_many": "…a ještě {{count}} dalších.",
+    "more_other": "…a ještě {{count}} dalších.",
+    "homeLink_one": "{{count}} karta, ve které často chybujete – procvičit",
+    "homeLink_few": "{{count}} karty, ve kterých často chybujete – procvičit",
+    "homeLink_many": "{{count}} karty, ve kterých často chybujete – procvičit",
+    "homeLink_other": "{{count}} karet, ve kterých často chybujete – procvičit"
   }
 }

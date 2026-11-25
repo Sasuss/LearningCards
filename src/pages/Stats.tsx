@@ -1,13 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BarChart3 } from 'lucide-react';
+import { BarChart3, Play } from 'lucide-react';
 import { db } from '../db/schema';
 import { useSettings } from '../db/settings';
-import { useLibrary, useProgress } from '../hooks/data';
+import { useCardPerformance, useLibrary, useProgress, type DeckWithCounts } from '../hooks/data';
+import { problemList } from '../stats/problems';
+import { preparePractice } from '../study/start';
 import { addDays, dayKey, dayStart, parseDayKey, weekdayMon } from '../stats/dayKey';
 import { stageOf, type CardStage } from '../study/fsrs';
-import { EmptyState, PageHeader } from '../components/ui';
+import { EmptyState, ICON, PageHeader } from '../components/ui';
 
 // --- Shared tooltip --------------------------------------------------------------
 
@@ -269,6 +272,77 @@ function MaturityRow({ name, counts }: { name: string; counts: Record<CardStage,
   );
 }
 
+// --- Often-missed cards ---------------------------------------------------------------
+
+function ProblemCards({ decks }: { decks: DeckWithCounts[] }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const performance = useCardPerformance();
+  const cards = useLiveQuery(() => db.cards.toArray(), []);
+  if (!performance || !cards) return null;
+
+  const byId = new Map(cards.map((c) => [c.id, c]));
+  const deckName = new Map(decks.map((d) => [d.id, d.group ? `${d.group} / ${d.name}` : d.name]));
+  const list = problemList(performance).filter((p) => byId.has(p.cardId));
+  const shown = list.slice(0, 25);
+
+  const practice = async () => {
+    const deckIds = [...new Set(list.map((p) => byId.get(p.cardId)!.deckId))];
+    await preparePractice(deckIds, 'problem');
+    navigate('/study');
+  };
+
+  return (
+    <section className="panel mb-8 p-5" aria-labelledby="problem-cards">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="problem-cards" className="text-lg font-bold">
+            {t('problems.title')}
+          </h2>
+          <p className="text-sm text-muted">{t('problems.hint')}</p>
+        </div>
+        {list.length > 0 && (
+          <button className="btn-primary btn-sm" onClick={practice}>
+            <Play {...ICON} />
+            {t('problems.practice', { count: list.length })}
+          </button>
+        )}
+      </div>
+      {list.length === 0 ? (
+        <p className="mt-4 text-muted">{t('problems.none')}</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-line">
+          {shown.map((p) => {
+            const card = byId.get(p.cardId)!;
+            return (
+              <li key={p.cardId} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[1fr_10rem_auto]">
+                <div className="min-w-0">
+                  <div className="truncate font-semibold">{card.front}</div>
+                  <div className="truncate text-sm text-muted">{deckName.get(card.deckId)}</div>
+                </div>
+                <div
+                  className="order-last col-span-2 h-2 overflow-hidden rounded-sm bg-clay-soft sm:order-none sm:col-span-1"
+                  role="meter"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(p.missRate * 100)}
+                  aria-label={t('problems.missRate')}
+                >
+                  <div className="h-full rounded-sm bg-clay" style={{ width: `${p.missRate * 100}%` }} />
+                </div>
+                <span className="text-sm text-muted tabular-nums">
+                  {t('problems.missedOf', { misses: p.recentMisses, count: p.recentAnswers })}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {list.length > shown.length && <p className="mt-2 text-sm text-muted">{t('problems.more', { count: list.length - shown.length })}</p>}
+    </section>
+  );
+}
+
 // --- Page ----------------------------------------------------------------------------
 
 export function StatsPage() {
@@ -374,6 +448,8 @@ export function StatsPage() {
         <p className="mb-4 text-sm text-muted">{t('stats.activityHint', { count: progress.goal })}</p>
         <Heatmap counts={progress.counts} today={progress.today} goal={progress.goal} />
       </section>
+
+      <ProblemCards decks={library.decks} />
 
       <section className="panel p-5">
         <h2 className="text-lg font-bold">{t('stats.maturity')}</h2>

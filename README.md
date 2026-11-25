@@ -9,7 +9,12 @@ cards with video, sound, pictures or plain text.
 - **Study any combination of decks** – one chapter, the next one, or both.
 - **Two modes:** *Review* (spaced repetition with [FSRS](https://github.com/open-spaced-repetition/ts-fsrs),
   the algorithm modern Anki uses) and *Practice* (free drill, shuffled, doesn't touch the schedule).
+- **Real cards:** the word is on a card that flips over (click, tap or Space) to show the sign; deck pages
+  are a grid of flip cards too.
 - **Both directions:** word → sign (recall the sign, check the video) and sign → word (watch, then name it).
+- **Skip** moves to the next card without marking it right or wrong (nothing is recorded).
+- **Often-missed cards** – cards you got wrong in at least half of your recent answers – are flagged on the
+  deck page, listed in Stats, and can be practised on their own.
 - **Streak, daily goal and stats:** activity calendar, cards per day, recall rate, progress per deck.
 - **Video tools for signing:** loop, 0.5× / 0.75× speed, replay.
 - **Private and offline:** everything is stored in the browser (IndexedDB). No account, no server.

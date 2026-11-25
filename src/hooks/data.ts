@@ -4,6 +4,7 @@ import { useSettings } from '../db/settings';
 import { naturalCompare } from '../import/deriveTitle';
 import { addDays, dayKey, dayStart } from '../stats/dayKey';
 import { computeStreak, dailyCounts, type StreakInfo } from '../stats/streak';
+import { cardPerformance, type CardPerformance } from '../stats/problems';
 
 export interface DeckCounts {
   total: number;
@@ -88,4 +89,13 @@ export function useProgress(): Progress | undefined {
     const today = dayKey(Date.now(), settings.dayStartHour);
     return { ...computeStreak(counts, today, settings.dailyGoal), today, counts, totalReviews: ats.length };
   }, [settings.dayStartHour, settings.dailyGoal]);
+}
+
+/** Answer history per card (only cards that still exist). `undefined` while loading. */
+export function useCardPerformance(): Map<string, CardPerformance> | undefined {
+  return useLiveQuery(async () => {
+    const [reviews, cardIds] = await Promise.all([db.reviews.toArray(), db.cards.toCollection().primaryKeys()]);
+    const existing = new Set(cardIds as string[]);
+    return cardPerformance(reviews.filter((r) => existing.has(r.cardId)));
+  }, []);
 }

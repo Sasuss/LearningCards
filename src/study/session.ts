@@ -4,6 +4,7 @@ import { naturalCompare } from '../import/deriveTitle';
 import { dayKey, dayStart } from '../stats/dayKey';
 import { endOfStudyDay } from '../hooks/data';
 import { buildPracticeQueue, buildReviewQueue, directionsFor, type QueueItem } from './queue';
+import { cardPerformance } from '../stats/problems';
 
 export interface SessionData {
   queue: QueueItem[];
@@ -20,12 +21,23 @@ export function orderDecks(decks: Deck[]): string[] {
     .map((d) => d.id);
 }
 
-/** Card ids whose most recent practice answer was "missed". */
-export async function missedInLastPractice(deckIds: string[]): Promise<Set<string>> {
-  const reviews = await db.reviews.where('deckId').anyOf(deckIds).filter((r) => r.mode === 'practice').sortBy('at');
-  const last = new Map<string, boolean>();
-  for (const r of reviews) last.set(r.cardId, r.correct);
-  return new Set([...last].filter(([, ok]) => !ok).map(([id]) => id));
+/** Ids of active cards in these decks. */
+export async function activeCardIds(deckIds: string[]): Promise<string[]> {
+  return (await db.cards.where('deckId').anyOf(deckIds).filter((c) => !c.suspended).primaryKeys()) as string[];
+}
+
+/** Of these cards, those answered wrong at least once in the most recent study session. */
+export async function missedInLastSession(cardIds: string[]): Promise<Set<string>> {
+  const reviews = await db.reviews.where('cardId').anyOf(cardIds).filter((r) => !!r.session).toArray();
+  if (reviews.length === 0) return new Set();
+  const last = reviews.reduce((a, b) => (a.at >= b.at ? a : b)).session;
+  return new Set(reviews.filter((r) => r.session === last && !r.correct).map((r) => r.cardId));
+}
+
+/** Of these cards, those that are often missed. */
+export async function problemCardIds(cardIds: string[]): Promise<Set<string>> {
+  const reviews = await db.reviews.where('cardId').anyOf(cardIds).toArray();
+  return new Set([...cardPerformance(reviews).values()].filter((p) => p.problem).map((p) => p.cardId));
 }
 
 /** How many new cards / reviews are still allowed today (review mode). */
@@ -53,7 +65,12 @@ export async function loadSession(config: StudyConfig, settings: Settings): Prom
 
   let queue: QueueItem[];
   if (config.mode === 'practice') {
-    const only = config.missedOnly ? await missedInLastPractice(deckIds) : undefined;
+    const only =
+      config.subset === 'missed'
+        ? await missedInLastSession(cardList.map((c) => c.id))
+        : config.subset === 'problem'
+          ? await problemCardIds(cardList.map((c) => c.id))
+          : undefined;
     queue = buildPracticeQueue({
       cards: cardList,
       deckOrder,

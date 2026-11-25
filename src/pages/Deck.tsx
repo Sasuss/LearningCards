@@ -1,34 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, Download, Image as ImageIcon, Music, Play, Plus, Search, Type, Upload } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Download, Pencil, Play, Plus, Search, Upload } from 'lucide-react';
 import { db, type Card, type SrsRecord } from '../db/schema';
 import { deleteDeck, resetDeckProgress, updateDeck } from '../db/repo';
-import { useSettings } from '../db/settings';
-import { useThumbnail } from '../hooks/media';
-import { endOfStudyDay } from '../hooks/data';
+import { useSettings, type Settings } from '../db/settings';
+import { endOfStudyDay, useCardPerformance } from '../hooks/data';
+import type { CardPerformance } from '../stats/problems';
 import { stageOf } from '../study/fsrs';
 import { downloadBlob, exportDeck } from '../backup/backup';
 import { normalizeTitle } from '../import/deriveTitle';
 import { CardEditor } from '../components/CardEditor';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DeckDialog } from '../components/DeckDialog';
-import { EmptyState, ICON, PageHeader } from '../components/ui';
+import { CardMedia } from '../components/CardMedia';
+import { FlipCard } from '../components/FlipCard';
+import { EmptyState, ICON, PageHeader, Segmented } from '../components/ui';
 import { studyLink } from './Home';
-
-function useVisible<T extends Element>(): [React.RefObject<T | null>, boolean] {
-  const ref = useRef<T>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || visible) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setVisible(true), { rootMargin: '200px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [visible]);
-  return [ref, visible];
-}
 
 function CardStatus({ records, suspended, dueBy }: { records: SrsRecord[]; suspended: boolean; dueBy: number }) {
   const { t } = useTranslation();
@@ -42,33 +31,97 @@ function CardStatus({ records, suspended, dueBy }: { records: SrsRecord[]; suspe
   return <span className="chip bg-sunken text-muted">{t('stage.inDays', { count: days })}</span>;
 }
 
-function CardTile({ card, records, dueBy, onOpen }: { card: Card; records: SrsRecord[]; dueBy: number; onOpen: () => void }) {
-  const [ref, visible] = useVisible<HTMLButtonElement>();
-  const thumb = useThumbnail(card.mediaId, card.mediaKind, visible);
+export function ProblemBadge() {
+  const { t } = useTranslation();
   return (
-    <button
-      ref={ref}
-      onClick={onOpen}
-      className="panel group flex flex-col overflow-hidden text-left transition-colors hover:border-pine focus-visible:border-pine"
-    >
-      <div className="relative flex aspect-video w-full items-center justify-center bg-sunken text-muted">
-        {thumb ? (
-          <img src={thumb} alt="" className="h-full w-full object-cover" />
-        ) : card.mediaKind === 'audio' ? (
-          <Music size={28} strokeWidth={2.2} />
-        ) : card.mediaKind ? (
-          card.mediaKind === 'image' ? <ImageIcon size={28} strokeWidth={2.2} /> : <Play size={28} strokeWidth={2.2} />
-        ) : (
-          <Type size={28} strokeWidth={2.2} />
-        )}
+    <span className="chip bg-clay-soft text-clay">
+      <AlertTriangle size={12} strokeWidth={2.6} />
+      {t('problems.badge')}
+    </span>
+  );
+}
+
+/** A deck tile that flips: the word on the front, the sign (or back text) on the back. */
+function CardTile({
+  card,
+  records,
+  dueBy,
+  perf,
+  settings,
+  onEdit,
+}: {
+  card: Card;
+  records: SrsRecord[];
+  dueBy: number;
+  perf?: CardPerformance;
+  settings: Settings;
+  onEdit: () => void;
+}) {
+  const { t } = useTranslation();
+  const [flipped, setFlipped] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const hasMedia = !!(card.mediaId && card.mediaKind);
+
+  const front = (
+    <div className="flex h-full flex-col p-3">
+      <div className="flex flex-1 items-center justify-center px-6">
+        <span className="line-clamp-3 text-center font-display text-xl font-semibold break-words">{card.front}</span>
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-2.5">
-        <span className="line-clamp-2 font-semibold break-words">{card.front}</span>
-        <span className="mt-auto">
-          <CardStatus records={records} suspended={!!card.suspended} dueBy={dueBy} />
-        </span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <CardStatus records={records} suspended={!!card.suspended} dueBy={dueBy} />
+        {perf?.problem && <ProblemBadge />}
       </div>
-    </button>
+    </div>
+  );
+
+  const back = (
+    <div className="flex h-full flex-col p-2">
+      {hasMedia ? (
+        seen && (
+          <CardMedia
+            bare
+            fill
+            active={flipped}
+            videoClickPauses={false}
+            mediaId={card.mediaId!}
+            kind={card.mediaKind!}
+            prefs={{ ...settings, autoplay: true, loop: true }}
+          />
+        )
+      ) : (
+        <div className="flex flex-1 items-center justify-center p-3 text-center whitespace-pre-wrap">{card.back || '–'}</div>
+      )}
+      {perf && perf.recentAnswers > 0 && (
+        <p className="shrink-0 pt-1.5 text-center text-xs text-muted">
+          {t('problems.missedOf', { misses: perf.recentMisses, count: perf.recentAnswers })}
+        </p>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="relative">
+      <FlipCard
+        flipped={flipped}
+        onFlip={() => {
+          setFlipped((f) => !f);
+          setSeen(true);
+        }}
+        label={t('deck.tileLabel', { name: card.front })}
+        className="aspect-[4/3]"
+        front={front}
+        back={back}
+      />
+      <button
+        type="button"
+        onClick={onEdit}
+        className="btn-ghost btn-sm absolute top-1.5 right-1.5 bg-surface/85 px-1.5 text-muted hover:text-ink"
+        aria-label={t('card.editNamed', { name: card.front })}
+        title={t('card.edit')}
+      >
+        <Pencil size={16} strokeWidth={2.4} />
+      </button>
+    </div>
   );
 }
 
@@ -81,6 +134,8 @@ export function DeckPage() {
   const cards = useLiveQuery(() => db.cards.where('deckId').equals(id).sortBy('order'), [id]);
   const srs = useLiveQuery(() => db.srs.where('deckId').equals(id).toArray(), [id]);
   const [query, setQuery] = useState('');
+  const [show, setShow] = useState<'all' | 'problem'>('all');
+  const performance = useCardPerformance();
   const [editing, setEditing] = useState<Card | null | undefined>(undefined);
   const [renaming, setRenaming] = useState(false);
   const [confirm, setConfirm] = useState<'delete' | 'reset' | null>(null);
@@ -92,11 +147,15 @@ export function DeckPage() {
     return m;
   }, [srs]);
 
+  const problemCount = useMemo(() => (cards ?? []).filter((c) => performance?.get(c.id)?.problem).length, [cards, performance]);
+
   const filtered = useMemo(() => {
     const q = normalizeTitle(query);
-    if (!q) return cards ?? [];
-    return (cards ?? []).filter((c) => normalizeTitle(`${c.front} ${c.back ?? ''} ${c.notes ?? ''}`).includes(q));
-  }, [cards, query]);
+    let list = cards ?? [];
+    if (show === 'problem') list = list.filter((c) => performance?.get(c.id)?.problem);
+    if (!q) return list;
+    return list.filter((c) => normalizeTitle(`${c.front} ${c.back ?? ''} ${c.notes ?? ''}`).includes(q));
+  }, [cards, query, show, performance]);
 
   if (deck === undefined) {
     return (
@@ -154,20 +213,42 @@ export function DeckPage() {
         </EmptyState>
       ) : (
         <>
-          <div className="relative mb-4 max-w-sm">
-            <Search size={18} strokeWidth={2.4} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
-            <input
-              type="search"
-              className="field pl-9"
-              placeholder={t('deck.search')}
-              aria-label={t('deck.search')}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <div className="relative w-full max-w-sm">
+              <Search size={18} strokeWidth={2.4} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                className="field pl-9"
+                placeholder={t('deck.search')}
+                aria-label={t('deck.search')}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+            {(problemCount > 0 || show === 'problem') && (
+              <Segmented
+                name="show"
+                value={show}
+                onChange={setShow}
+                options={[
+                  { value: 'all', label: t('deck.showAll') },
+                  { value: 'problem', label: t('problems.filter', { count: problemCount }) },
+                ]}
+              />
+            )}
           </div>
+          <p className="mb-3 text-sm text-muted">{t('deck.flipHint')}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {filtered.map((c) => (
-              <CardTile key={c.id} card={c} records={srsByCard.get(c.id) ?? []} dueBy={dueBy} onOpen={() => setEditing(c)} />
+              <CardTile
+                key={c.id}
+                card={c}
+                records={srsByCard.get(c.id) ?? []}
+                dueBy={dueBy}
+                perf={performance?.get(c.id)}
+                settings={settings}
+                onEdit={() => setEditing(c)}
+              />
             ))}
           </div>
           {filtered.length === 0 && <p className="py-8 text-center text-muted">{t('deck.noMatches')}</p>}

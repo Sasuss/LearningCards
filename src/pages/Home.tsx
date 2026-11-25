@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, FolderPlus, GraduationCap, Layers, Play, Upload } from 'lucide-react';
-import { useLibrary, useProgress, type DeckWithCounts } from '../hooks/data';
+import { AlertTriangle, ChevronRight, FolderPlus, GraduationCap, Layers, Play, Upload } from 'lucide-react';
+import { useCardPerformance, useLibrary, useProgress, type DeckWithCounts } from '../hooks/data';
+import { preparePractice } from '../study/start';
 import { useSettings } from '../db/settings';
 import { createDeck } from '../db/repo';
 import { DeckDialog } from '../components/DeckDialog';
@@ -50,6 +51,7 @@ export function HomePage() {
   const progress = useProgress();
   const settings = useSettings();
   const [creating, setCreating] = useState(false);
+  const performance = useCardPerformance();
 
   if (!library) return null;
   const { decks, groups } = library;
@@ -57,6 +59,7 @@ export function HomePage() {
     (acc, d) => ({ cards: acc.cards + d.counts.total, due: acc.due + d.counts.due, fresh: acc.fresh + d.counts.fresh }),
     { cards: 0, due: 0, fresh: 0 },
   );
+  const problemCount = performance ? [...performance.values()].filter((p) => p.problem).length : 0;
   const lastDecks = settings.lastStudy?.deckIds.filter((id) => decks.some((d) => d.id === id)) ?? [];
 
   const newDeck = (
@@ -119,6 +122,21 @@ export function HomePage() {
               {' · '}
               <span className="font-bold text-sky">{t('deck.new', { count: totals.fresh })}</span>
             </p>
+            {problemCount > 0 && (
+              <button
+                className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-clay hover:underline"
+                onClick={async () => {
+                  await preparePractice(
+                    decks.map((d) => d.id),
+                    'problem',
+                  );
+                  navigate('/study');
+                }}
+              >
+                <AlertTriangle size={15} strokeWidth={2.6} />
+                {t('problems.homeLink', { count: problemCount })}
+              </button>
+            )}
           </div>
         </div>
         <Link to={studyLink(lastDecks)} className="btn-primary px-6 py-3 text-base">

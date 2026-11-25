@@ -70,7 +70,10 @@
     "delete": "Delete deck",
     "deleteTitle": "Delete deck?",
     "deleteText_one": "\"{{name}}\" and its {{count}} card (with video) will be removed from this device. This can't be undone.",
-    "deleteText_other": "\"{{name}}\" and its {{count}} cards (with videos) will be removed from this device. This can't be undone."
+    "deleteText_other": "\"{{name}}\" and its {{count}} cards (with videos) will be removed from this device. This can't be undone.",
+    "tileLabel": "{{name}} – click to flip",
+    "showAll": "All cards",
+    "flipHint": "Click a card to flip it and see the sign. The pencil edits it."
   },
   "card": {
     "add": "Add card",
@@ -90,7 +93,8 @@
     "suspendHint": "Suspended cards are left out of study sessions.",
     "suspended": "Suspended",
     "deleteTitle": "Delete card?",
-    "deleteText": "\"{{name}}\" and its progress will be removed. This can't be undone."
+    "deleteText": "\"{{name}}\" and its progress will be removed. This can't be undone.",
+    "editNamed": "Edit {{name}}"
   },
   "stage": {
     "new": "New",
@@ -198,9 +202,6 @@
     "direction": "Direction",
     "shuffle": "Shuffle",
     "shuffleHint": "Random order instead of deck order.",
-    "missedOnly": "Only cards I missed",
-    "missedOnlyHint_one": "{{count}} card missed in your last practice.",
-    "missedOnlyHint_other": "{{count}} cards missed in your last practice.",
     "limit": "Session size",
     "noLimit": "No limit",
     "limitCards_one": "{{count}} card",
@@ -208,7 +209,15 @@
     "estimate_one": "About {{count}} card in this session.",
     "estimate_other": "About {{count}} cards in this session.",
     "newLimitReached": "You've reached today's limit of new cards. Raise it in Settings, or use Practice.",
-    "start": "Start"
+    "start": "Start",
+    "cards": "Cards",
+    "allCards": "All cards",
+    "problemCards": "Often missed",
+    "problemCardsHint_one": "{{count}} card you usually get wrong.",
+    "problemCardsHint_other": "{{count}} cards you usually get wrong.",
+    "missedCards": "Missed last session",
+    "missedCardsHint_one": "{{count}} card missed in your last session.",
+    "missedCardsHint_other": "{{count}} cards missed in your last session."
   },
   "direction": {
     "forward": "Word → sign",
@@ -224,14 +233,21 @@
     "exit": "End session",
     "progress": "Session progress",
     "show": "Show answer",
-    "spaceKey": "Space",
     "missed": "Missed it",
     "knew": "Knew it",
     "caughtUp": "All caught up!",
     "nextDue": "Next review: {{when}}.",
     "nothingDue": "Nothing is scheduled for these decks.",
     "practiceAnyway": "Practice these decks",
-    "changeSetup": "Change decks"
+    "changeSetup": "Change decks",
+    "flipHint": "Click the card or press Space to flip",
+    "flipLabel": "Card – click to flip",
+    "skip": "Skip",
+    "skipHint": "Next card without marking it right or wrong",
+    "keysReview": "Space flip · 1–4 rate · → skip · Esc end",
+    "keysPractice": "Space flip · 1 missed · 2 knew · → skip · Esc end",
+    "noProblems": "No often-missed cards in these decks.",
+    "noMissed": "You missed no cards from these decks in your last session."
   },
   "grade": {
     "again": "Again",
@@ -261,7 +277,9 @@
     "toGoal_other": "{{count}} more cards to reach today's goal.",
     "practiceMissed_one": "Practice {{count}} missed card",
     "practiceMissed_other": "Practice {{count}} missed cards",
-    "again": "Study again"
+    "again": "Study again",
+    "skipped_one": "{{count}} card skipped without grading.",
+    "skipped_other": "{{count}} cards skipped without grading."
   },
   "stats": {
     "title": "Stats",
@@ -350,5 +368,22 @@
     "wipeHint": "Removes every deck, card, video and your study history from this device.",
     "wipeTitle": "Delete all data?",
     "wipeText": "Everything stored by Learning Cards on this device will be deleted, including your streak. Download a backup first if you might need it."
+  },
+  "problems": {
+    "title": "Often missed",
+    "hint": "Cards you got wrong in at least half of your last answers (from 3 answers on). They drop off once you know them.",
+    "badge": "Often missed",
+    "filter_one": "Often missed ({{count}})",
+    "filter_other": "Often missed ({{count}})",
+    "missedOf_one": "missed {{misses}} of last {{count}}",
+    "missedOf_other": "missed {{misses}} of last {{count}}",
+    "missRate": "Share of recent answers missed",
+    "practice_one": "Practice {{count}} card",
+    "practice_other": "Practice {{count}} cards",
+    "none": "Nothing here – no card is giving you trouble right now.",
+    "more_one": "…and {{count}} more.",
+    "more_other": "…and {{count}} more.",
+    "homeLink_one": "{{count}} card you often miss – practice it",
+    "homeLink_other": "{{count}} cards you often miss – practice them"
   }
 }

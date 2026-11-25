@@ -74,6 +74,8 @@ export interface Review {
   isNew: boolean;
   at: number;
   ms: number;
+  /** Id of the study session the answer was given in. */
+  session?: string;
 }
 
 export interface Thumb {

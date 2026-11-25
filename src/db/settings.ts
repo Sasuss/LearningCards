@@ -10,8 +10,17 @@ export interface StudyConfig {
   shuffle: boolean;
   /** 0 = no limit */
   limit: number;
-  /** Practice only: drill only cards missed in the last practice. */
-  missedOnly: boolean;
+  /** Practice only: which cards to drill. */
+  subset: CardSubset;
+}
+
+/** all = every card; missed = missed in the last practice; problem = often missed (see stats/problems.ts). */
+export type CardSubset = 'all' | 'missed' | 'problem';
+
+/** Older saved configs had `missedOnly: boolean` instead of `subset`. */
+export function normalizeStudyConfig(c: StudyConfig & { missedOnly?: boolean }): StudyConfig {
+  const { missedOnly, ...rest } = c;
+  return { ...rest, subset: c.subset ?? (missedOnly ? 'missed' : 'all') };
 }
 
 /** Study preferences (synced into backups). Language and theme are per-device, see src/ui/prefs.ts. */

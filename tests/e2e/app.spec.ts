@@ -57,13 +57,14 @@ test('import a zip of chapters, study one chapter, review, back up and restore',
   const seen: string[] = [];
   for (let i = 0; i < 4; i++) {
     await expect(page.getByText(`${i + 1} / 4`)).toBeVisible();
-    // Sign → word: the video is the question, the title stays hidden until revealed.
-    const video = page.locator('main video');
+    // Sign → word: the video is on the front, the word only on the back of the card.
+    const video = page.locator('.flip-face[aria-hidden="false"] video');
     await expect(video).toBeVisible();
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(2);
-    await expect(page.locator('main p.font-display')).toHaveCount(0);
+    await expect(page.locator('.flip-face[aria-hidden="false"] [data-testid="card-word"]')).toHaveCount(0);
     await page.keyboard.press('Space');
-    const title = (await page.locator('main p.font-display').textContent())!.trim();
+    await expect(page.getByRole('button', { name: 'Card – click to flip' })).toHaveAttribute('aria-pressed', 'true');
+    const title = (await page.locator('.flip-face[aria-hidden="false"] [data-testid="card-word"]').textContent())!.trim();
     expect(CHAPTER_1).toContain(title);
     seen.push(title);
     await page.getByRole('button', { name: 'Knew it' }).click();
@@ -123,7 +124,7 @@ test('import a zip of chapters, study one chapter, review, back up and restore',
 
   // Restored videos play.
   await page.getByRole('link', { name: /^Lekce 2/ }).click();
-  await page.getByRole('button', { name: /kůň/ }).click();
+  await page.getByRole('button', { name: 'Edit kůň' }).click();
   const restoredVideo = page.getByRole('dialog').locator('video');
   await expect.poll(() => restoredVideo.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(2);
   await page.keyboard.press('Escape');
@@ -177,4 +178,69 @@ test('works at phone width without horizontal scrolling', async ({ page }) => {
   await page.getByRole('button', { name: 'Show answer' }).click();
   await expect(page.locator('main video')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('flip cards by clicking, skip without grading, and track often-missed cards', async ({ page }) => {
+  await importZip(page, 'signs.zip');
+  await page.getByRole('button', { name: 'Import 7 cards' }).click();
+  await expect(page.getByText('7 cards added.')).toBeVisible();
+
+  // Practice chapter 1 in deck order: gold, good morning, silver, žlutá.
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Study Lekce 1' }).click();
+  await page.getByText('Practice', { exact: true }).click();
+  await page.getByText('Word → sign', { exact: true }).click();
+  await page.getByText('Shuffle', { exact: true }).click();
+  await expect(page.getByRole('switch', { name: /Shuffle/ })).not.toBeChecked();
+  await page.getByRole('button', { name: 'Start' }).click();
+
+  // The card flips on click, and back again.
+  const card = page.getByRole('button', { name: 'Card – click to flip' });
+  await expect(card).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.flip-face[aria-hidden="false"] [data-testid="card-word"]')).toHaveText('gold');
+  await card.click();
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.flip-face[aria-hidden="false"] video')).toBeVisible();
+  await card.click();
+  await expect(card).toHaveAttribute('aria-pressed', 'false');
+
+  // Skip: next card, nothing recorded.
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByText('2 / 4')).toBeVisible();
+  await expect(page.locator('.flip-face[aria-hidden="false"] [data-testid="card-word"]')).toHaveText('good morning');
+
+  // Miss the other three twice (they come back at the end of the round), then know them.
+  for (let i = 0; i < 9; i++) {
+    await page.keyboard.press('Space');
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press(i < 6 ? '1' : '2');
+    if (i < 8) await expect(card).toHaveAttribute('aria-pressed', 'false');
+  }
+  await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible();
+  await expect(page.getByText('1 card skipped without grading.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Practice 3 missed cards' })).toBeVisible();
+
+  // The library offers to practice them …
+  await page.goto('/');
+  await page.getByRole('button', { name: '3 cards you often miss – practice them' }).click();
+  await expect(page.getByText('1 / 3')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // … the deck marks and filters them …
+  await page.getByRole('link', { name: /^Lekce 1/ }).click();
+  await expect(page.getByText('Often missed', { exact: true })).toHaveCount(3);
+  await page.getByText('Often missed (3)').click();
+  await expect(page.getByRole('button', { name: /click to flip$/ })).toHaveCount(3);
+  // Deck tiles flip too.
+  const tile = page.getByRole('button', { name: 'silver – click to flip' });
+  await tile.click();
+  await expect(tile).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.flip-face[aria-hidden="false"] video')).toBeVisible();
+
+  // … and Stats lists them, worst first.
+  await page.getByRole('link', { name: 'Stats' }).first().click();
+  const section = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Often missed' }) });
+  await expect(section.locator('li')).toHaveCount(3);
+  await expect(section.getByText('missed 2 of last 3')).toHaveCount(3);
+  await expect(section.getByText('gold')).toHaveCount(0);
 });

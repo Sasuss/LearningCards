@@ -145,6 +145,54 @@ body {
   }
 }
 
+/* Flip cards: both faces share one grid cell, the inner layer turns over in 3D. */
+.flip-scene {
+  perspective: 1600px;
+}
+.flip-inner {
+  position: relative;
+  display: grid;
+  height: 100%;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 520ms cubic-bezier(0.3, 0.75, 0.25, 1);
+  border-radius: var(--radius-card);
+}
+.flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+.flip-inner:focus-visible {
+  outline: 2px solid var(--lc-pine);
+  outline-offset: 4px;
+}
+.flip-face {
+  grid-area: 1 / 1;
+  min-height: 0;
+  min-width: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--lc-line);
+  background: var(--lc-surface);
+  box-shadow: 0 1px 0 var(--lc-line), 0 14px 30px -22px rgb(0 0 0 / 0.45);
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+.flip-deal {
+  animation: deal 260ms cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(-1.2deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes pop {
   0% {
     transform: scale(0.4);

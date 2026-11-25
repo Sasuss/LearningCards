@@ -3,9 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Play } from 'lucide-react';
-import { updateSettings, useLoadedSettings, type DirectionChoice, type StudyConfig } from '../db/settings';
+import { normalizeStudyConfig, updateSettings, useLoadedSettings, type CardSubset, type DirectionChoice, type StudyConfig } from '../db/settings';
 import { useLibrary } from '../hooks/data';
-import { missedInLastPractice, remainingToday } from '../study/session';
+import { activeCardIds, missedInLastSession, problemCardIds, remainingToday } from '../study/session';
 import { EmptyState, ICON, PageHeader, Segmented, Toggle } from '../components/ui';
 
 const LIMITS = [0, 10, 20, 30, 50, 100];
@@ -34,7 +34,7 @@ export function StudySetupPage() {
   const [direction, setDirection] = useState<DirectionChoice>('forward');
   const [shuffle, setShuffle] = useState(true);
   const [limit, setLimit] = useState(0);
-  const [missedOnly, setMissedOnly] = useState(false);
+  const [subset, setSubset] = useState<CardSubset>('all');
 
   // Initialise once from the URL, else the last session, else everything.
   useEffect(() => {
@@ -44,16 +44,22 @@ export function StudySetupPage() {
     const fromLast = settings.lastStudy?.deckIds.filter((id) => valid.has(id)) ?? [];
     setSelected(new Set(fromUrl.length ? fromUrl : fromLast.length ? fromLast : [...valid]));
     if (settings.lastStudy) {
-      setMode(settings.lastStudy.mode);
-      setDirection(settings.lastStudy.direction);
-      setShuffle(settings.lastStudy.shuffle);
-      setLimit(settings.lastStudy.limit);
+      const last = normalizeStudyConfig(settings.lastStudy);
+      setMode(last.mode);
+      setDirection(last.direction);
+      setShuffle(last.shuffle);
+      setLimit(last.limit);
+      setSubset(last.subset);
     }
   }, [library, settings, params, selected]);
 
   const ids = useMemo(() => [...(selected ?? [])], [selected]);
   const remaining = useLiveQuery(() => (settings ? remainingToday(settings) : undefined), [settings]);
-  const missed = useLiveQuery(() => missedInLastPractice(ids), [ids.join(',')]);
+  const subsets = useLiveQuery(async () => {
+    const cardIds = await activeCardIds(ids);
+    const [missed, problem] = await Promise.all([missedInLastSession(cardIds), problemCardIds(cardIds)]);
+    return { missed: missed.size, problem: problem.size };
+  }, [ids.join(',')]);
 
   if (!library || !settings || !selected) return null;
 
@@ -71,11 +77,10 @@ export function StudySetupPage() {
   const due = chosen.reduce((n, d) => n + d.counts.due, 0);
   const fresh = chosen.reduce((n, d) => n + d.counts.fresh, 0);
   const total = chosen.reduce((n, d) => n + d.counts.total, 0);
-  const missedCount = missed?.size ?? 0;
   const dirFactor = direction === 'both' ? 2 : 1;
 
   let estimate: number;
-  if (mode === 'practice') estimate = missedOnly ? missedCount : total;
+  if (mode === 'practice') estimate = subset === 'all' ? total : (subsets?.[subset] ?? 0);
   else {
     estimate =
       Math.min(due, remaining?.reviewRemaining ?? due) + Math.min(fresh * dirFactor, remaining?.newRemaining ?? fresh, total);
@@ -98,7 +103,7 @@ export function StudySetupPage() {
   };
 
   const start = async () => {
-    const config: StudyConfig = { deckIds: ids, mode, direction, shuffle, limit, missedOnly: mode === 'practice' && missedOnly };
+    const config: StudyConfig = { deckIds: ids, mode, direction, shuffle, limit, subset: mode === 'practice' ? subset : 'all' };
     await updateSettings({ lastStudy: config });
     navigate('/study');
   };
@@ -195,17 +200,25 @@ export function StudySetupPage() {
               ]}
             />
           </div>
+          {mode === 'practice' && (
+            <div>
+              <span className="label">{t('setup.cards')}</span>
+              <Segmented
+                name="subset"
+                stacked
+                single
+                value={subset}
+                onChange={setSubset}
+                options={[
+                  { value: 'all', label: t('setup.allCards'), hint: t('deck.cardCount', { count: total }) },
+                  { value: 'problem', label: t('setup.problemCards'), hint: t('setup.problemCardsHint', { count: subsets?.problem ?? 0 }) },
+                  { value: 'missed', label: t('setup.missedCards'), hint: t('setup.missedCardsHint', { count: subsets?.missed ?? 0 }) },
+                ]}
+              />
+            </div>
+          )}
           <div className="panel space-y-1 p-4">
             <Toggle checked={shuffle} onChange={setShuffle} label={t('setup.shuffle')} hint={t('setup.shuffleHint')} />
-            {mode === 'practice' && (
-              <Toggle
-                checked={missedOnly}
-                onChange={setMissedOnly}
-                disabled={missedCount === 0}
-                label={t('setup.missedOnly')}
-                hint={t('setup.missedOnlyHint', { count: missedCount })}
-              />
-            )}
             <div className="flex items-center justify-between gap-3 pt-2">
               <label htmlFor="limit" className="font-semibold">
                 {t('setup.limit')}

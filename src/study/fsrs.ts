@@ -85,6 +85,7 @@ export async function recordReview(
   grade: Grade,
   now: number,
   ms: number,
+  session?: string,
 ): Promise<ReviewOutcome> {
   return db.transaction('rw', db.srs, db.reviews, async () => {
     const prev = await db.srs.get(srsKey(item.cardId, item.dir));
@@ -101,6 +102,7 @@ export async function recordReview(
       isNew: !prev,
       at: now,
       ms,
+      session,
     });
     return { next, isNew: !prev };
   });
@@ -111,6 +113,7 @@ export async function recordPractice(
   knew: boolean,
   now: number,
   ms: number,
+  session?: string,
 ): Promise<void> {
   await db.reviews.add({
     cardId: item.cardId,
@@ -122,6 +125,7 @@ export async function recordPractice(
     isNew: false,
     at: now,
     ms,
+    session,
   });
 }
 
