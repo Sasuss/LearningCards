@@ -1,0 +1,173 @@
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import '@fontsource-variable/fraunces';
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Palette: warm paper + deep pine green + clay. Tokens are CSS variables so the
+  dark theme only has to redefine them.
+*/
+@theme {
+  --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+
+  --color-paper: var(--lc-paper);
+  --color-surface: var(--lc-surface);
+  --color-sunken: var(--lc-sunken);
+  --color-line: var(--lc-line);
+  --color-ink: var(--lc-ink);
+  --color-muted: var(--lc-muted);
+  --color-pine: var(--lc-pine);
+  --color-pine-strong: var(--lc-pine-strong);
+  --color-pine-soft: var(--lc-pine-soft);
+  --color-on-pine: var(--lc-on-pine);
+  --color-clay: var(--lc-clay);
+  --color-clay-soft: var(--lc-clay-soft);
+  --color-ochre: var(--lc-ochre);
+  --color-ochre-soft: var(--lc-ochre-soft);
+  --color-sky: var(--lc-sky);
+  --color-danger: var(--lc-danger);
+
+  --radius-card: 10px;
+}
+
+:root {
+  --lc-paper: #f5f1e8;
+  --lc-surface: #fffdf8;
+  --lc-sunken: #ece6da;
+  --lc-line: #d9d1c1;
+  --lc-ink: #1f2320;
+  --lc-muted: #686a60;
+  --lc-pine: #1f5f4e;
+  --lc-pine-strong: #174a3d;
+  --lc-pine-soft: #dbe9e2;
+  --lc-on-pine: #fdfbf5;
+  --lc-clay: #b9472f;
+  --lc-clay-soft: #f5ddd4;
+  --lc-ochre: #a86b12;
+  --lc-ochre-soft: #f4e6c8;
+  --lc-sky: #2d6a8f;
+  --lc-danger: #b3261e;
+  /* Sequential pine ramp for magnitude (heatmap, card maturity): light -> dark */
+  --lc-seq-0: #ece6da;
+  --lc-seq-1: #c4dccf;
+  --lc-seq-2: #8bbfa6;
+  --lc-seq-3: #4b9479;
+  --lc-seq-4: #1f5f4e;
+  color-scheme: light;
+}
+
+.dark {
+  --lc-paper: #151713;
+  --lc-surface: #1d201b;
+  --lc-sunken: #11130f;
+  --lc-line: #343830;
+  --lc-ink: #ece8dd;
+  --lc-muted: #a3a497;
+  --lc-pine: #6cbf9f;
+  --lc-pine-strong: #8fd3b8;
+  --lc-pine-soft: #22362e;
+  --lc-on-pine: #0f1a15;
+  --lc-clay: #e58466;
+  --lc-clay-soft: #3c241d;
+  --lc-ochre: #e0a84a;
+  --lc-ochre-soft: #3a2e18;
+  --lc-sky: #7fb4d6;
+  --lc-danger: #f2867d;
+  /* In dark mode the ramp anchors flip: low = near the surface, high = bright */
+  --lc-seq-0: #2a2e27;
+  --lc-seq-1: #24453a;
+  --lc-seq-2: #2f6b55;
+  --lc-seq-3: #4d9c7f;
+  --lc-seq-4: #8fd3b8;
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--lc-paper);
+  color: var(--lc-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 2px solid var(--lc-pine);
+  outline-offset: 2px;
+}
+
+/* Shared component classes (utilities placed on an element still override these) */
+@layer components {
+  .btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border px-4 py-2 text-[15px] font-semibold
+      transition-colors select-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-pine bg-pine text-on-pine hover:border-pine-strong hover:bg-pine-strong;
+  }
+  .btn-secondary {
+    @apply border-line bg-surface text-ink hover:bg-sunken;
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent text-ink hover:bg-sunken;
+  }
+  .btn-danger {
+    @apply border-danger bg-transparent text-danger hover:bg-clay-soft;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-sm;
+  }
+  .panel {
+    @apply rounded-card border border-line bg-surface;
+  }
+  .field {
+    @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-ink placeholder:text-muted
+      focus:border-pine focus:outline-none;
+  }
+  .label {
+    @apply mb-1 block text-sm font-semibold text-muted;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-semibold;
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
