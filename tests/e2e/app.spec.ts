@@ -116,7 +116,7 @@ test('import a zip of chapters, study one chapter, review, back up and restore',
   await page.goto('/#/settings');
   await page.locator('input[type=file][accept*="zip"]').setInputFiles(backupPath);
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
-  await expect(page.getByText('Restored 2 deck(s) with 7 cards.')).toBeVisible();
+  await expect(page.getByText('Restored: 2 decks, 7 cards.')).toBeVisible();
   await page.goto('/');
   await expect(page.getByRole('link', { name: /Lekce 1\s*4 cards/ })).toBeVisible();
   await expect(page.getByText('Daily goal reached. See you tomorrow!')).toBeVisible();

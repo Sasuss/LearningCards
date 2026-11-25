@@ -105,7 +105,7 @@ export function HomePage() {
     <>
       <PageHeader
         title={t('home.title')}
-        subtitle={t('home.summary', { decks: decks.length, count: totals.cards })}
+        subtitle={`${t('common.decks', { count: decks.length })} · ${t('deck.cardCount', { count: totals.cards })}`}
       />
 
       <section className="panel mb-8 grid gap-6 p-5 sm:grid-cols-[1fr_auto] sm:items-center" aria-label={t('home.today')}>

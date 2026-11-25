@@ -104,17 +104,24 @@ export function Segmented<T extends string>({
   options,
   name,
   stacked,
+  single,
 }: {
   value: T;
   onChange: (v: T) => void;
   options: SegmentOption<T>[];
   name: string;
   stacked?: boolean;
+  /** Stacked options in one column (for narrow places). */
+  single?: boolean;
 }) {
   return (
     <div
       role="radiogroup"
-      className={stacked ? 'grid gap-2 sm:grid-cols-2' : 'inline-flex flex-wrap rounded-md border border-line bg-sunken p-0.5'}
+      className={
+        stacked
+          ? `grid gap-2 ${single ? '' : 'sm:grid-cols-2'}`
+          : 'inline-flex flex-wrap rounded-md border border-line bg-sunken p-0.5'
+      }
     >
       {options.map((o) => {
         const active = o.value === value;

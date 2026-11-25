@@ -111,7 +111,7 @@ export function SettingsPage() {
     setBackupStatus(t('settings.restoring'));
     try {
       const r = await restoreBackup(restoreFile, restoreMode);
-      setBackupStatus(t('settings.restored', { decks: r.decks, count: r.cards }));
+      setBackupStatus(t('settings.restored', { decks: t('common.decks', { count: r.decks }), cards: t('deck.cardCount', { count: r.cards }) }));
       setRestoreFile(null);
       void refreshStorage();
     } catch (e) {

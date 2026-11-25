@@ -303,7 +303,7 @@ export function ImportPage() {
                   setBackupMsg(t('settings.restoring'));
                   try {
                     const r = await restoreBackup(backupFile, 'merge');
-                    setBackupMsg(t('settings.restored', { decks: r.decks, count: r.cards }));
+                    setBackupMsg(t('settings.restored', { decks: t('common.decks', { count: r.decks }), cards: t('deck.cardCount', { count: r.cards }) }));
                   } catch (e) {
                     setBackupMsg(errorText(e));
                   }
@@ -394,7 +394,7 @@ export function ImportPage() {
     <>
       <PageHeader
         title={t('import.previewTitle')}
-        subtitle={`${scan.name} · ${t('import.previewSummary', { count, decks: plan.decks.length })} · ${formatBytes(bytes)}`}
+        subtitle={`${scan.name} · ${t('deck.cardCount', { count })} · ${t('common.decks', { count: plan.decks.length })} · ${formatBytes(bytes)}`}
       />
       {error && (
         <div role="alert" className="mb-4 rounded-md border border-danger bg-clay-soft p-3">
@@ -425,21 +425,23 @@ export function ImportPage() {
             hint={t('import.stripNumbersHint')}
           />
         )}
-        <div>
-          <span className="label">{t('import.target')}</span>
-          <Segmented
-            name="target"
-            stacked
-            value={singleDeck ? target : 'new'}
-            onChange={setTarget}
-            options={[
-              { value: 'new', label: plan.decks.length > 1 ? t('import.newDecks', { count: plan.decks.length }) : t('import.newDeck') },
-              ...(singleDeck && decks?.length
-                ? [{ value: 'merge' as const, label: t('import.existingDeck'), hint: t('import.existingDeckHint') }]
-                : []),
-            ]}
-          />
-        </div>
+        {singleDeck && decks?.length ? (
+          <div>
+            <span className="label">{t('import.target')}</span>
+            <Segmented
+              name="target"
+              stacked
+              value={target}
+              onChange={setTarget}
+              options={[
+                { value: 'new', label: t('import.newDeck') },
+                { value: 'merge', label: t('import.existingDeck'), hint: t('import.existingDeckHint') },
+              ]}
+            />
+          </div>
+        ) : (
+          <p className="text-muted">{t('import.createsDecks', { count: plan.decks.length })}</p>
+        )}
         {singleDeck && target === 'merge' && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div>

@@ -185,6 +185,7 @@ export function StudySetupPage() {
             <Segmented
               name="direction"
               stacked
+              single
               value={direction}
               onChange={setDirection}
               options={[
