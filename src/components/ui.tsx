@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Flame, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -182,6 +182,12 @@ export function GoalRing({ value, goal, size = 64 }: { value: number; goal: numb
   const c = 2 * Math.PI * r;
   const pct = goal > 0 ? Math.min(1, value / goal) : 0;
   const done = value >= goal;
+  // Starts empty and fills up, so the ring animates when it first appears.
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(pct));
+    return () => cancelAnimationFrame(id);
+  }, [pct]);
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="shrink-0">
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--lc-sunken)" strokeWidth="7" />
@@ -192,9 +198,9 @@ export function GoalRing({ value, goal, size = 64 }: { value: number; goal: numb
         fill="none"
         stroke={done ? 'var(--lc-ochre)' : 'var(--lc-pine)'}
         strokeWidth="7"
-        strokeDasharray={`${c * pct} ${c}`}
+        strokeDasharray={`${c * shown} ${c}`}
         transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        style={{ transition: 'stroke-dasharray 400ms ease' }}
+        style={{ transition: 'stroke-dasharray 700ms cubic-bezier(0.3, 0.8, 0.3, 1), stroke 300ms' }}
       />
       <text
         x="50%"

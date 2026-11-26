@@ -260,7 +260,7 @@
     "progress": "Průběh sezení",
     "wrong": "Špatně",
     "right": "Správně",
-    "keys": "Mezerník otočit · ← špatně · → správně · S přeskočit · Esc konec",
+    "keys": "Mezerník otočit · ← špatně · → správně · S přeskočit · Z zpět · Esc konec",
     "caughtUp": "Vše hotovo!",
     "nextDue": "Další opakování: {{when}}.",
     "nothingDue": "Pro tyto balíčky není nic naplánováno.",
@@ -271,7 +271,10 @@
     "skip": "Přeskočit",
     "skipHint": "Další karta bez označení, zda jste ji věděli",
     "noProblems": "V těchto balíčcích nejsou žádné často chybované karty.",
-    "noMissed": "V posledním sezení jste v těchto balíčcích nechybovali."
+    "noMissed": "V posledním sezení jste v těchto balíčcích nechybovali.",
+    "undo": "Vrátit poslední odpověď",
+    "undoHint": "Vrátit poslední odpověď (Z)",
+    "swipeHint": "Přejeďte doprava, když jste to věděli, doleva, když ne"
   },
   "summary": {
     "title": "Sezení dokončeno",

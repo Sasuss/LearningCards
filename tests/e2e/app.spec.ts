@@ -249,3 +249,69 @@ test('flip cards by clicking, skip without grading, and track often-missed cards
   await expect(section.getByText('missed 2 of last 3')).toHaveCount(3);
   await expect(section.getByText('gold')).toHaveCount(0);
 });
+
+test('swipe a card to answer, and undo the last answer', async ({ page }) => {
+  await importZip(page, 'signs.zip');
+  await page.getByRole('button', { name: 'Import 7 cards' }).click();
+  await expect(page.getByText('7 cards added.')).toBeVisible();
+
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Study Lekce 1' }).click();
+  await page.getByText('Practice', { exact: true }).click();
+  await page.getByText('Word → sign', { exact: true }).click();
+  await page.getByText('Shuffle', { exact: true }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+
+  const word = page.locator('.flip-face[aria-hidden="false"] [data-testid="card-word"]');
+  const card = page.getByRole('button', { name: 'Card – click to flip' });
+  const reviews = () =>
+    page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const open = indexedDB.open('learning-cards');
+          open.onsuccess = () => {
+            const count = open.result.transaction('reviews').objectStore('reviews').count();
+            count.onsuccess = () => {
+              resolve(count.result);
+              open.result.close();
+            };
+          };
+        }),
+    );
+  const drag = async (dx: number) => {
+    const box = (await page.getByTestId('swipe-card').boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + 4, { steps: 8 });
+    await page.mouse.up();
+  };
+
+  await expect(word).toHaveText('gold');
+  await expect(page.getByRole('button', { name: 'Undo last answer' })).toBeDisabled();
+
+  // A short drag springs back and doesn't flip or answer.
+  await drag(40);
+  await expect(page.getByText('1 / 4')).toBeVisible();
+  await expect(card).toHaveAttribute('aria-pressed', 'false');
+
+  // Swipe right = Right.
+  await drag(220);
+  await expect(page.getByText('2 / 4')).toBeVisible();
+  await expect(word).toHaveText('good morning');
+  await expect.poll(reviews).toBe(1);
+
+  // Undo brings the card back and removes the answer.
+  await page.getByRole('button', { name: 'Undo last answer' }).click();
+  await expect(page.getByText('1 / 4')).toBeVisible();
+  await expect(word).toHaveText('gold');
+  await expect.poll(reviews).toBe(0);
+
+  // Swipe left = Wrong: the card comes back at the end of the round (5 cards now). Z undoes it.
+  await drag(-220);
+  await expect(page.getByText('2 / 5')).toBeVisible();
+  await page.keyboard.press('z');
+  await expect(page.getByText('1 / 4')).toBeVisible();
+  await expect.poll(reviews).toBe(0);
+});

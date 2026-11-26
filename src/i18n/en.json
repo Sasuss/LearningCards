@@ -216,7 +216,7 @@
     "progress": "Session progress",
     "wrong": "Wrong",
     "right": "Right",
-    "keys": "Space flip · ← wrong · → right · S skip · Esc end",
+    "keys": "Space flip · ← wrong · → right · S skip · Z undo · Esc end",
     "caughtUp": "All caught up!",
     "nextDue": "Next review: {{when}}.",
     "nothingDue": "Nothing is scheduled for these decks.",
@@ -227,7 +227,10 @@
     "skip": "Skip",
     "skipHint": "Next card without marking it right or wrong",
     "noProblems": "No often-missed cards in these decks.",
-    "noMissed": "You missed no cards from these decks in your last session."
+    "noMissed": "You missed no cards from these decks in your last session.",
+    "undo": "Undo last answer",
+    "undoHint": "Undo last answer (Z)",
+    "swipeHint": "Swipe right if you knew it, left if you didn't"
   },
   "summary": {
     "title": "Session complete",

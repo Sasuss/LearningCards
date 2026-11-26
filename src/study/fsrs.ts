@@ -46,7 +46,10 @@ export const LEARN_AHEAD_MS = 20 * 60_000;
 
 export interface ReviewOutcome {
   next: SrsRecord;
+  /** The schedule before this answer (undefined for a new card), so the answer can be undone. */
+  prev?: SrsRecord;
   isNew: boolean;
+  reviewId: number;
 }
 
 /** Applies a rating: updates the schedule and logs the review in one transaction. */
@@ -62,7 +65,7 @@ export async function recordReview(
     const { card } = scheduler.next(toFsrsCard(prev, now), new Date(now), grade);
     const next = fromFsrsCard(card, item);
     await db.srs.put(next);
-    await db.reviews.add({
+    const reviewId = await db.reviews.add({
       cardId: item.cardId,
       deckId: item.deckId,
       dir: item.dir,
@@ -74,7 +77,7 @@ export async function recordReview(
       ms,
       session,
     });
-    return { next, isNew: !prev };
+    return { next, prev, isNew: !prev, reviewId: reviewId as number };
   });
 }
 
@@ -84,8 +87,8 @@ export async function recordPractice(
   now: number,
   ms: number,
   session?: string,
-): Promise<void> {
-  await db.reviews.add({
+): Promise<number> {
+  const id = await db.reviews.add({
     cardId: item.cardId,
     deckId: item.deckId,
     dir: item.dir,
@@ -96,6 +99,17 @@ export async function recordPractice(
     at: now,
     ms,
     session,
+  });
+  return id as number; // auto-increment key, always set after add
+}
+
+/** Takes an answer back: removes its review and, for Review mode, restores the earlier schedule. */
+export async function undoAnswer(reviewId: number, schedule?: { key: string; prev?: SrsRecord }): Promise<void> {
+  await db.transaction('rw', db.srs, db.reviews, async () => {
+    await db.reviews.delete(reviewId);
+    if (!schedule) return;
+    if (schedule.prev) await db.srs.put(schedule.prev);
+    else await db.srs.delete(schedule.key);
   });
 }
 

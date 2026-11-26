@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Check, Flame, PartyPopper, RotateCw, SkipForward, X } from 'lucide-react';
-import { uid, type Card, type Direction } from '../db/schema';
+import { Check, Flame, PartyPopper, RotateCw, SkipForward, Undo2, X } from 'lucide-react';
+import { uid, type Card, type Direction, type SrsRecord } from '../db/schema';
 import { normalizeStudyConfig, updateSettings, useLoadedSettings, type Settings, type StudyConfig } from '../db/settings';
 import { useProgress } from '../hooks/data';
-import { LEARN_AHEAD_MS, Rating, recordPractice, recordReview } from '../study/fsrs';
+import { LEARN_AHEAD_MS, Rating, recordPractice, recordReview, undoAnswer } from '../study/fsrs';
+import { SWIPE_THRESHOLD, useSwipe } from '../hooks/swipe';
 import { reinsert, type QueueItem } from '../study/queue';
 import { loadSession, type SessionData } from '../study/session';
 import { CardMedia } from '../components/CardMedia';
@@ -22,6 +23,25 @@ interface Tally {
 }
 
 const newTally = (): Tally => ({ answers: 0, correct: 0, skipped: 0, cards: new Set(), missed: new Set(), startedAt: Date.now() });
+
+type Outcome = 'correct' | 'missed' | 'skipped';
+
+/** What is needed to take the last answer (or skip) back. */
+interface UndoStep {
+  queue: QueueItem[];
+  tally: Tally;
+  reviewId?: number;
+  schedule?: { key: string; prev?: SrsRecord };
+}
+
+/** How long an answered card takes to fly off before the next one is dealt. */
+const EXIT_MS = 220;
+const pause = () =>
+  new Promise<void>((resolve) =>
+    setTimeout(resolve, window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : EXIT_MS),
+  );
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Reverse (sign → word) only makes sense when the card has something besides its name. */
 function sides(card: Card, dir: Direction) {
@@ -58,7 +78,10 @@ function StudyCard({
   settings,
   onFlip,
   cardRef,
+  leaving,
 }: {
+  /** The card is flying off: its video stops. */
+  leaving: boolean;
   card: Card;
   dir: Direction;
   flipped: boolean;
@@ -74,7 +97,7 @@ function StudyCard({
       <div className="flex min-h-0 w-full flex-1 flex-col">
         <CardMedia
           fill
-          active={active}
+          active={active && !leaving}
           videoClickPauses={false}
           mediaId={card.mediaId!}
           kind={card.mediaKind!}
@@ -132,7 +155,7 @@ function StudyCard({
       flipped={flipped}
       onFlip={onFlip}
       label={t('study.flipLabel')}
-      className="mx-auto h-[min(64dvh,34rem)] w-full max-w-2xl"
+      className="h-[min(64dvh,34rem)] w-full"
       front={front}
       back={back}
     />
@@ -158,6 +181,8 @@ export function StudyPage() {
   const [busy, setBusy] = useState(false);
   const [tally, setTally] = useState<Tally>(newTally);
   const [finished, setFinished] = useState(false);
+  const [leaving, setLeaving] = useState<Outcome | null>(null);
+  const [lastStep, setLastStep] = useState<UndoStep | null>(null);
   const shownAt = useRef(Date.now());
   const sessionId = useRef(uid());
   const cardRef = useRef<HTMLDivElement>(null);
@@ -174,6 +199,7 @@ export function StudyPage() {
     setDeal((d) => d + 1);
     setTally(newTally());
     setFinished(false);
+    setLastStep(null);
     shownAt.current = Date.now();
   }, []);
 
@@ -205,60 +231,104 @@ export function StudyPage() {
     setSeenBack(true);
   }, [busy]);
 
-  const advance = useCallback((nextQueue: QueueItem[], outcome: 'correct' | 'missed' | 'skipped', item: QueueItem) => {
-    setTally((tl) =>
-      outcome === 'skipped'
-        ? { ...tl, skipped: tl.skipped + 1 }
-        : {
-            ...tl,
-            answers: tl.answers + 1,
-            correct: tl.correct + (outcome === 'correct' ? 1 : 0),
-            cards: new Set(tl.cards).add(item.cardId),
-            missed: outcome === 'missed' ? new Set(tl.missed).add(item.cardId) : tl.missed,
-          },
-    );
-    setQueue(nextQueue);
-    setFlipped(false);
-    setSeenBack(false);
-    setDeal((d) => d + 1);
-    shownAt.current = Date.now();
-    if (nextQueue.length === 0) setFinished(true);
-  }, []);
+  const swipe = useSwipe((right) => void answer(right), !busy && !finished);
 
-  /** Right or Wrong. In Review mode they are FSRS "Good" and "Again". */
+  const advance = useCallback(
+    (nextQueue: QueueItem[], outcome: Outcome, item: QueueItem, undo: Pick<UndoStep, 'reviewId' | 'schedule'>) => {
+      setLastStep({ queue, tally, ...undo });
+      setTally((tl) =>
+        outcome === 'skipped'
+          ? { ...tl, skipped: tl.skipped + 1 }
+          : {
+              ...tl,
+              answers: tl.answers + 1,
+              correct: tl.correct + (outcome === 'correct' ? 1 : 0),
+              cards: new Set(tl.cards).add(item.cardId),
+              missed: outcome === 'missed' ? new Set(tl.missed).add(item.cardId) : tl.missed,
+            },
+      );
+      setQueue(nextQueue);
+      setFlipped(false);
+      setSeenBack(false);
+      setDeal((d) => d + 1);
+      shownAt.current = Date.now();
+      if (nextQueue.length === 0) setFinished(true);
+    },
+    [queue, tally],
+  );
+
+  /** Right or Wrong. In Review mode they are FSRS "Good" and "Again". The card flies off while it's saved. */
   const answer = useCallback(
     async (right: boolean) => {
       if (!current || !data || !config || busy) return;
       setBusy(true);
+      setLeaving(right ? 'correct' : 'missed');
       try {
         const now = Date.now();
         const ms = now - shownAt.current;
         const rest = queue.slice(1);
-        let nextQueue: QueueItem[];
         if (config.mode === 'review') {
-          const { next } = await recordReview(current, right ? Rating.Good : Rating.Again, now, ms, sessionId.current);
+          const [{ next, prev, reviewId }] = await Promise.all([
+            recordReview(current, right ? Rating.Good : Rating.Again, now, ms, sessionId.current),
+            pause(),
+          ]);
           data.srs.set(next.key, next);
           // A card still in its first learning steps (new or just missed) comes back later in this session.
           const comesBack = next.due - now < LEARN_AHEAD_MS;
-          nextQueue = comesBack ? reinsert(rest, { ...current, isNew: false }, right ? 6 : 3) : rest;
+          const nextQueue = comesBack ? reinsert(rest, { ...current, isNew: false }, right ? 6 : 3) : rest;
+          advance(nextQueue, right ? 'correct' : 'missed', current, { reviewId, schedule: { key: next.key, prev } });
         } else {
-          await recordPractice(current, right, now, ms, sessionId.current);
+          const [reviewId] = await Promise.all([recordPractice(current, right, now, ms, sessionId.current), pause()]);
           // Missed cards come back at the end of the round until you know them.
-          nextQueue = right ? rest : [...rest, current];
+          advance(right ? rest : [...rest, current], right ? 'correct' : 'missed', current, { reviewId });
         }
-        advance(nextQueue, right ? 'correct' : 'missed', current);
       } finally {
         setBusy(false);
+        setLeaving(null);
+        swipe.reset();
       }
     },
-    [current, data, config, busy, queue, advance],
+    [current, data, config, busy, queue, advance, swipe],
   );
 
   /** Next card without grading: nothing is recorded, and a review card stays due. */
-  const skip = useCallback(() => {
+  const skip = useCallback(async () => {
     if (!current || busy) return;
-    advance(queue.slice(1), 'skipped', current);
-  }, [current, busy, queue, advance]);
+    setBusy(true);
+    setLeaving('skipped');
+    try {
+      await pause();
+      advance(queue.slice(1), 'skipped', current, {});
+    } finally {
+      setBusy(false);
+      setLeaving(null);
+      swipe.reset();
+    }
+  }, [current, busy, queue, advance, swipe]);
+
+  /** Takes back the last answer or skip and shows that card again. */
+  const undo = useCallback(async () => {
+    if (!lastStep || !data || busy) return;
+    setBusy(true);
+    try {
+      const { reviewId, schedule } = lastStep;
+      if (reviewId !== undefined) await undoAnswer(reviewId, schedule);
+      if (schedule) {
+        if (schedule.prev) data.srs.set(schedule.key, schedule.prev);
+        else data.srs.delete(schedule.key);
+      }
+      setQueue(lastStep.queue);
+      setTally(lastStep.tally);
+      setLastStep(null);
+      setFlipped(false);
+      setSeenBack(false);
+      setDeal((d) => d + 1);
+      setFinished(false);
+      shownAt.current = Date.now();
+    } finally {
+      setBusy(false);
+    }
+  }, [lastStep, data, busy]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -267,6 +337,7 @@ export function StudyPage() {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       if (target.closest('input, textarea, select')) return;
       if (e.key === 'Escape') return navigate('/');
+      if (e.key.toLowerCase() === 'z') return void undo();
       if (finished || !current || !config) return;
       if (e.key === ' ' || e.key === 'Enter') {
         if (target.closest('button')) return; // let focused buttons act normally
@@ -277,11 +348,11 @@ export function StudyPage() {
       // Same order as the buttons: ← wrong, S skip, → right (1 and 2 work too).
       if (e.key === 'ArrowLeft' || e.key === '1') void answer(false);
       else if (e.key === 'ArrowRight' || e.key === '2') void answer(true);
-      else if (e.key.toLowerCase() === 's') skip();
+      else if (e.key.toLowerCase() === 's') void skip();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [finished, current, config, flip, skip, answer, navigate]);
+  }, [finished, current, config, flip, skip, answer, undo, navigate]);
 
   if (!settings || !config || !data) {
     return <div className="min-h-dvh bg-paper" />;
@@ -301,6 +372,16 @@ export function StudyPage() {
       <span className="text-sm font-semibold text-muted tabular-nums">
         {finished ? total : Math.min(done + 1, total)} / {total}
       </span>
+      <button
+        type="button"
+        className="btn-ghost btn-sm px-2"
+        disabled={!lastStep || busy}
+        onClick={() => void undo()}
+        aria-label={t('study.undo')}
+        title={t('study.undoHint')}
+      >
+        <Undo2 {...ICON} />
+      </button>
       <span className="chip bg-sunken text-muted">{config.mode === 'review' ? t('setup.review') : t('setup.practice')}</span>
     </header>
   );
@@ -361,7 +442,7 @@ export function StudyPage() {
             <h1 className="font-display text-3xl font-semibold">{t('summary.title')}</h1>
           )}
 
-          <div className="panel mt-6 grid w-full grid-cols-3 divide-x divide-line py-4">
+          <div className="panel rise-in mt-6 grid w-full grid-cols-3 divide-x divide-line py-4" style={{ '--i': 1 } as CSSProperties}>
             <div>
               <div className="text-2xl font-bold tabular-nums">{tally.cards.size}</div>
               <div className="text-sm text-muted">{t('summary.cards')}</div>
@@ -378,7 +459,7 @@ export function StudyPage() {
           {tally.skipped > 0 && <p className="mt-3 text-sm text-muted">{t('summary.skipped', { count: tally.skipped })}</p>}
 
           {progress && (
-            <div className="mt-4 flex items-center gap-4 text-left">
+            <div className="rise-in mt-4 flex items-center gap-4 text-left" style={{ '--i': 3 } as CSSProperties}>
               <GoalRing value={progress.todayCount} goal={progress.goal} size={56} />
               <p className="text-muted">
                 {progress.todayDone ? t('home.goalDone') : t('summary.toGoal', { count: progress.goal - progress.todayCount })}
@@ -386,7 +467,7 @@ export function StudyPage() {
             </div>
           )}
 
-          <div className="mt-8 flex flex-wrap justify-center gap-2">
+          <div className="rise-in mt-8 flex flex-wrap justify-center gap-2" style={{ '--i': 5 } as CSSProperties}>
             {tally.missed.size > 0 && (
               <button className="btn-primary" onClick={() => restart({ ...config, mode: 'practice', subset: 'missed' })}>
                 {t('summary.practiceMissed', { count: tally.missed.size })}
@@ -407,8 +488,21 @@ export function StudyPage() {
   // --- Card -------------------------------------------------------------------------
   if (!card || !current) return null;
 
+  // Where the card is: following a swipe, or flying off after an answer.
+  const lean = leaving === 'correct' ? 1 : leaving === 'missed' ? -1 : leaving ? 0 : clamp(swipe.dx / SWIPE_THRESHOLD, -1, 1);
+  const transform =
+    leaving === 'correct'
+      ? 'translateX(130%) rotate(12deg)'
+      : leaving === 'missed'
+        ? 'translateX(-130%) rotate(-12deg)'
+        : leaving === 'skipped'
+          ? 'translateY(-28px) scale(0.96)'
+          : swipe.dx
+            ? `translateX(${swipe.dx}px) rotate(${swipe.dx / 22}deg)`
+            : undefined;
+
   return (
-    <div className="flex min-h-dvh flex-col bg-paper">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-paper">
       {header}
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4">
         <div className="flex items-center justify-center gap-2 pt-1 pb-3 text-sm text-muted">
@@ -416,16 +510,44 @@ export function StudyPage() {
           <span>{current.dir === 'forward' ? t('direction.forwardShort') : t('direction.reverseShort')}</span>
         </div>
         <div className="flex flex-1 items-center justify-center pb-6" aria-live="polite">
-          <StudyCard
+          <div
             key={deal}
-            card={card}
-            dir={current.dir}
-            flipped={flipped}
-            seenBack={seenBack}
-            settings={settings}
-            onFlip={flip}
-            cardRef={cardRef}
-          />
+            data-testid="swipe-card"
+            className={`swipe-card relative w-full max-w-2xl select-none ${swipe.dragging ? 'is-dragging' : ''} ${leaving ? 'is-leaving' : ''}`}
+            style={{ transform, opacity: leaving ? 0 : 1 }}
+            {...swipe.handlers}
+          >
+            <StudyCard
+              card={card}
+              dir={current.dir}
+              flipped={flipped}
+              seenBack={seenBack}
+              settings={settings}
+              onFlip={flip}
+              cardRef={cardRef}
+              leaving={!!leaving}
+            />
+            <div
+              aria-hidden="true"
+              className="swipe-stamp pointer-events-none absolute inset-0 z-10 rounded-card border-4 border-pine"
+              style={{ opacity: Math.max(0, lean) }}
+            >
+              <span className="chip absolute top-4 left-4 bg-pine px-3 py-1 text-base text-on-pine">
+                <Check {...ICON} />
+                {t('study.right')}
+              </span>
+            </div>
+            <div
+              aria-hidden="true"
+              className="swipe-stamp pointer-events-none absolute inset-0 z-10 rounded-card border-4 border-clay"
+              style={{ opacity: Math.max(0, -lean) }}
+            >
+              <span className="chip absolute top-4 right-4 bg-clay px-3 py-1 text-base text-on-pine">
+                <X {...ICON} />
+                {t('study.wrong')}
+              </span>
+            </div>
+          </div>
         </div>
       </main>
 
@@ -435,7 +557,7 @@ export function StudyPage() {
             <X {...ICON} />
             {t('study.wrong')}
           </button>
-          <button className="btn-secondary px-3 py-3 text-base" disabled={busy} onClick={skip} title={t('study.skipHint')}>
+          <button className="btn-secondary px-3 py-3 text-base" disabled={busy} onClick={() => void skip()} title={t('study.skipHint')}>
             <SkipForward {...ICON} />
             {t('study.skip')}
           </button>
@@ -445,6 +567,7 @@ export function StudyPage() {
           </button>
         </div>
         <p className="mx-auto mt-2 hidden max-w-3xl text-center text-xs text-muted sm:block">{t('study.keys')}</p>
+        <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-muted sm:hidden">{t('study.swipeHint')}</p>
       </footer>
     </div>
   );

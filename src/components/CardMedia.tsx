@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Music, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { MediaKind } from '../db/schema';
@@ -50,6 +50,22 @@ export function CardMedia({
   const [rate, setRate] = useState(prefs.playbackRate);
   const [muted, setMuted] = useState(prefs.muted);
   const [failed, setFailed] = useState(false);
+  // When the element goes away, drop its source so the browser frees the decoder right away
+  // (cards come and go quickly while studying).
+  const attach = useCallback((el: (HTMLVideoElement & HTMLAudioElement) | null) => {
+    ref.current = el;
+    if (!el) return;
+    return () => {
+      ref.current = null;
+      // React may detach and re-attach the same element (Strict Mode); only release it once it's really gone.
+      setTimeout(() => {
+        if (el.isConnected) return;
+        el.pause();
+        el.removeAttribute('src');
+        el.load();
+      });
+    };
+  }, []);
 
   useEffect(() => setRate(prefs.playbackRate), [prefs.playbackRate]);
   useEffect(() => setMuted(prefs.muted), [prefs.muted]);
@@ -115,7 +131,7 @@ export function CardMedia({
   };
 
   const common = {
-    ref,
+    ref: attach,
     src: media.url,
     autoPlay: prefs.autoplay && active,
     loop: prefs.loop,

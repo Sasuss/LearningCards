@@ -113,7 +113,8 @@ body {
   .btn-ghost,
   .btn-danger {
     @apply inline-flex items-center justify-center gap-2 rounded-md border px-4 py-2 text-[15px] font-semibold
-      transition-colors select-none disabled:cursor-not-allowed disabled:opacity-50;
+      transition-[color,background-color,border-color,transform,opacity] duration-150 select-none
+      active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
     @apply border-pine bg-pine text-on-pine hover:border-pine-strong hover:bg-pine-strong;
@@ -209,6 +210,59 @@ body {
 
 dialog::backdrop {
   background: rgb(0 0 0 / 0.45);
+}
+dialog[open] {
+  animation: dialog-in 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+dialog[open]::backdrop {
+  animation: fade-in 180ms ease-out;
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A page fades up when you open it. */
+.page-enter {
+  animation: rise 220ms ease-out;
+}
+/* Items of a list rise in one after another; set --i to the item's index. */
+.rise-in {
+  animation: rise 280ms ease-out backwards;
+  animation-delay: calc(min(var(--i, 0), 12) * 35ms);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Study card: follows a swipe, flies off when answered. */
+.swipe-card {
+  touch-action: pan-y;
+  transition:
+    transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1.15),
+    opacity 200ms ease-in;
+}
+.swipe-card.is-dragging {
+  transition: none;
+  cursor: grabbing;
+}
+.swipe-card.is-leaving {
+  transition:
+    transform 220ms cubic-bezier(0.5, 0, 0.75, 0.4),
+    opacity 220ms ease-in;
+}
+.swipe-stamp {
+  transition: opacity 120ms linear;
 }
 
 @media (prefers-reduced-motion: reduce) {

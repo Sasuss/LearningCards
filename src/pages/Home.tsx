@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ChevronRight, FolderPlus, GraduationCap, Layers, Play, Upload } from 'lucide-react';
@@ -11,11 +11,11 @@ import { EmptyState, GoalRing, ICON, PageHeader, StreakBadge } from '../componen
 
 export const studyLink = (deckIds: string[]) => `/study/setup?decks=${encodeURIComponent(deckIds.join(','))}`;
 
-function DeckRow({ deck }: { deck: DeckWithCounts }) {
+function DeckRow({ deck, index }: { deck: DeckWithCounts; index: number }) {
   const { t } = useTranslation();
   const { total, due, fresh } = deck.counts;
   return (
-    <li className="flex items-center gap-2 border-b border-line last:border-b-0">
+    <li className="rise-in flex items-center gap-2 border-b border-line last:border-b-0" style={{ '--i': index } as CSSProperties}>
       <Link to={`/deck/${deck.id}`} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-sunken">
         <Layers size={20} strokeWidth={2.4} className="shrink-0 text-muted" />
         <div className="min-w-0 flex-1">
@@ -173,8 +173,8 @@ export function HomePage() {
               </div>
             )}
             <ul className="panel overflow-hidden">
-              {g.decks.map((d) => (
-                <DeckRow key={d.id} deck={d} />
+              {g.decks.map((d, i) => (
+                <DeckRow key={d.id} deck={d} index={i} />
               ))}
             </ul>
           </section>

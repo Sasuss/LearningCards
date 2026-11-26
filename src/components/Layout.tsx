@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, Library, Settings, Upload } from 'lucide-react';
 import { useProgress } from '../hooks/data';
@@ -22,6 +22,7 @@ function Logo() {
 
 export function Layout() {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   const progress = useProgress();
   const streak = progress ? <StreakBadge days={progress.current} active={progress.todayDone} compact /> : null;
 
@@ -62,7 +63,9 @@ export function Layout() {
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-12">
-        <Outlet />
+        <div key={pathname} className="page-enter">
+          <Outlet />
+        </div>
       </main>
 
       {/* Mobile bottom navigation */}

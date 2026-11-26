@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -49,7 +49,9 @@ function CardTile({
   perf,
   settings,
   onEdit,
+  index,
 }: {
+  index: number;
   card: Card;
   records: SrsRecord[];
   dueBy: number;
@@ -100,7 +102,7 @@ function CardTile({
   );
 
   return (
-    <div className="relative">
+    <div className="rise-in relative" style={{ '--i': index } as CSSProperties}>
       <FlipCard
         flipped={flipped}
         onFlip={() => {
@@ -239,9 +241,10 @@ export function DeckPage() {
           </div>
           <p className="mb-3 text-sm text-muted">{t('deck.flipHint')}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {filtered.map((c) => (
+            {filtered.map((c, i) => (
               <CardTile
                 key={c.id}
+                index={i}
                 card={c}
                 records={srsByCard.get(c.id) ?? []}
                 dueBy={dueBy}
