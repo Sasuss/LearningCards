@@ -46,7 +46,7 @@
     "newDeck": "Nový balíček",
     "otherDecks": "Ostatní balíčky",
     "emptyTitle": "Začněte svými videi",
-    "emptyText": "Importujte zip nebo složku se znakovými videi – třeba rovnou z OneDrivu. Z každého souboru vznikne karta pojmenovaná podle souboru – z gold.mp4 bude „gold“.",
+    "emptyText": "Importujte zip nebo složku se znakovými videi. Z každého souboru vznikne karta pojmenovaná podle souboru – z gold.mp4 bude „gold“.",
     "importVideos": "Importovat videa"
   },
   "deck": {
@@ -439,15 +439,5 @@
     "homeLink_few": "{{count}} karty, ve kterých často chybujete – procvičit",
     "homeLink_many": "{{count}} karty, ve kterých často chybujete – procvičit",
     "homeLink_other": "{{count}} karet, ve kterých často chybujete – procvičit"
-  },
-  "onedrive": {
-    "title": "Z OneDrivu",
-    "subtitle": "Bez přihlašování. Použijte, co vám vyhovuje:",
-    "syncedTitle": "OneDrive v tomto počítači",
-    "syncedText": "Pokud se OneDrive synchronizuje do tohoto počítače, vyberte složku s lekcí ve složce OneDrive (v Průzkumníku souborů je vedená jako OneDrive).",
-    "webTitle": "Na webu OneDrive nebo ze sdíleného odkazu",
-    "webText": "Otevřete složku, označte ji (nebo složky lekcí v ní) a klikněte na Stáhnout. OneDrive uloží zip – ten pak vyberte tady.",
-    "open": "Otevřít OneDrive",
-    "phoneTip": "Na telefonu: klepněte na Vybrat soubory a ve výběru souborů zvolte videa z OneDrivu."
   }
 }

@@ -36,7 +36,7 @@
     "newDeck": "New deck",
     "otherDecks": "Other decks",
     "emptyTitle": "Start with your videos",
-    "emptyText": "Import a zip or a folder of sign videos – for example straight from your OneDrive. Each file becomes a card named after the file – gold.mp4 becomes \"gold\".",
+    "emptyText": "Import a zip or a folder of sign videos. Each file becomes a card named after the file – gold.mp4 becomes \"gold\".",
     "importVideos": "Import videos"
   },
   "deck": {
@@ -361,15 +361,5 @@
     "more_other": "…and {{count}} more.",
     "homeLink_one": "{{count}} card you often miss – practice it",
     "homeLink_other": "{{count}} cards you often miss – practice them"
-  },
-  "onedrive": {
-    "title": "From OneDrive",
-    "subtitle": "No sign-in needed. Use whichever of these fits:",
-    "syncedTitle": "OneDrive on this computer",
-    "syncedText": "If OneDrive syncs to this computer, choose the chapter folder inside your OneDrive folder (in File Explorer it is listed as OneDrive).",
-    "webTitle": "On the OneDrive website or a shared link",
-    "webText": "Open the folder, select it (or the chapter folders inside) and click Download. OneDrive saves a zip – choose that zip here.",
-    "open": "Open OneDrive",
-    "phoneTip": "On a phone: tap Choose files and pick the videos from OneDrive in the file picker."
   }
 }

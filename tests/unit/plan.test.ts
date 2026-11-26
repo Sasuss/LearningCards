@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPlan, commonDirPrefix, defaultPlanOptions, planCardCount } from '../../src/import/plan';
 import type { ImportItem, ScannedSource } from '../../src/import/types';
-import { isGenericArchiveName } from '../../src/import/sources/zip';
 
 const item = (path: string): ImportItem => ({ path, size: 10, getBlob: async () => new Blob(['x']) });
 const scan = (paths: string[], extra: Partial<ScannedSource> = {}): ScannedSource => ({
@@ -86,28 +85,6 @@ describe('buildPlan', () => {
     expect(plan.decks[0].cards.map((c) => [c.title, c.notes ?? c.back])).toEqual([
       ['zlatá', 'flat hand'],
       ['text only', 'answer'],
-    ]);
-  });
-});
-
-describe('OneDrive downloads', () => {
-  it('recognises the generic zip names OneDrive gives multi-item downloads', () => {
-    expect(isGenericArchiveName('OneDrive_1_11-26-2026')).toBe(true);
-    expect(isGenericArchiveName('OneDrive_2_26. 11. 2026')).toBe(true);
-    expect(isGenericArchiveName('OneDrive_2026-11-26')).toBe(true);
-    expect(isGenericArchiveName('OneDrive')).toBe(true);
-    expect(isGenericArchiveName('Lekce 1')).toBe(false);
-    expect(isGenericArchiveName('OneDrive znaky')).toBe(false);
-  });
-
-  it('does not use a generic name as the group of chapter decks', () => {
-    const plan = buildPlan(scan(['Lekce 1/a.mp4', 'Lekce 2/b.mp4'], { name: 'New deck', genericName: true }), {
-      splitByFolder: true,
-      stripNumbers: false,
-    });
-    expect(plan.decks.map((d) => [d.name, d.group])).toEqual([
-      ['Lekce 1', undefined],
-      ['Lekce 2', undefined],
     ]);
   });
 });

@@ -4,14 +4,6 @@ import { isJunkPath, mediaKindOf, mimeFor } from '../media';
 import { stripExtension } from '../deriveTitle';
 import { BACKUP_MANIFEST_NAME, DECK_MANIFEST_NAME, type DeckManifest, type ImportItem, type ScannedSource } from '../types';
 
-/**
- * OneDrive and SharePoint name multi-item downloads like "OneDrive_1_11-26-2026.zip".
- * Such a name says nothing about the content, so it isn't used as a deck or group name.
- */
-export function isGenericArchiveName(base: string): boolean {
-  return /^OneDrive[_\s-]*\d*[_\s-]*[\d.\s_-]*$/i.test(base.trim());
-}
-
 export function isZipFile(file: File): boolean {
   return /\.zip$/i.test(file.name) || file.type === 'application/zip' || file.type === 'application/x-zip-compressed';
 }
@@ -64,7 +56,5 @@ export async function scanZip(file: File): Promise<ScannedSource> {
     });
   }
 
-  const base = stripExtension(file.name);
-  const genericName = isGenericArchiveName(base);
-  return { source: 'zip', name: genericName ? '' : base, genericName, items, skipped, manifest, isBackup };
+  return { source: 'zip', name: stripExtension(file.name), items, skipped, manifest, isBackup };
 }

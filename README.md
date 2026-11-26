@@ -3,8 +3,8 @@
 Flashcards whose answer side can be a **video** – built for learning sign language, but it works for any
 cards with video, sound, pictures or plain text.
 
-- **Import a zip, a folder or loose files – including straight from OneDrive.** Every media file becomes a
-  card named after the file: `gold.mp4` → **gold**. Subfolders (e.g. one per chapter) become separate decks,
+- **Import a zip, a folder or loose files** (pick them or drag them in). Every media file becomes a card
+  named after the file: `gold.mp4` → **gold**. Subfolders (e.g. one per chapter) become separate decks,
   grouped under the zip or folder name.
 - **Study any combination of decks** – one chapter, the next one, or both.
 - **Two modes:** *Review* (spaced repetition with [FSRS](https://github.com/open-spaced-repetition/ts-fsrs),
@@ -59,21 +59,6 @@ is kept). Zips made on Czech Windows store names in the CP852 code page; those a
 
 **Sharing decks:** *Export deck* (on a deck's page) makes a zip of its videos named after the cards. Anyone
 can import it, and card names and notes come along.
-
-## Importing from OneDrive
-
-No sign-in or setup is needed; the Import page shows both ways:
-
-- **OneDrive synced to the computer:** *Choose folder* and pick the chapter folder inside your OneDrive
-  folder.
-- **OneDrive website or a link someone shared:** open the folder, select it (or several chapter folders) and
-  click *Download*. OneDrive saves a zip; import that zip. When several folders are downloaded together,
-  OneDrive names the zip like `OneDrive_1_11-26-2026.zip` – that name is ignored, and each chapter folder
-  becomes its own deck.
-- **On a phone:** *Choose files* and pick the videos from OneDrive in the system file picker.
-
-A direct "paste a OneDrive link" import isn't possible without Microsoft sign-in: since 2025 Microsoft's API
-no longer serves shared links to apps that aren't signed in.
 
 ## Data and storage
 
