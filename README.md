@@ -12,7 +12,8 @@ cards with video, sound, pictures or plain text.
 - **Real cards:** the word is on a card that flips over (click, tap or Space) to show the sign; deck pages
   are a grid of flip cards too.
 - **Both directions:** word → sign (recall the sign, check the video) and sign → word (watch, then name it).
-- **Skip** moves to the next card without marking it right or wrong (nothing is recorded).
+- **Right, Wrong or Skip** – the three buttons under the card (keys ←, → and S). Skip moves to the next card
+  without marking it (nothing is recorded). In Review mode, Right and Wrong are FSRS's *Good* and *Again*.
 - **Often-missed cards** – cards you got wrong in at least half of your recent answers – are flagged on the
   deck page, listed in Stats, and can be practised on their own.
 - **Streak, daily goal and stats:** activity calendar, cards per day, recall rate, progress per deck.

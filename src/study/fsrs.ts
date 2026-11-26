@@ -6,8 +6,6 @@ export type { Grade };
 
 export const scheduler = fsrs({ request_retention: 0.9, enable_fuzz: true, maximum_interval: 36500 });
 
-export const GRADES: Grade[] = [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy];
-
 export function toFsrsCard(rec: SrsRecord | undefined, now: number): FsrsCard {
   if (!rec) return createEmptyCard(new Date(now));
   return {
@@ -43,35 +41,7 @@ export function fromFsrsCard(card: FsrsCard, base: Pick<SrsRecord, 'cardId' | 'd
   };
 }
 
-/** Due time (epoch ms) for each grade, for the interval labels on the rating buttons. */
-export function previewDue(rec: SrsRecord | undefined, now: number): Record<Grade, number> {
-  const preview = scheduler.repeat(toFsrsCard(rec, now), new Date(now));
-  return {
-    [Rating.Again]: preview[Rating.Again].card.due.getTime(),
-    [Rating.Hard]: preview[Rating.Hard].card.due.getTime(),
-    [Rating.Good]: preview[Rating.Good].card.due.getTime(),
-    [Rating.Easy]: preview[Rating.Easy].card.due.getTime(),
-  } as Record<Grade, number>;
-}
-
-export interface IntervalParts {
-  value: number;
-  unit: 'min' | 'hour' | 'day' | 'month' | 'year';
-}
-
-export function intervalParts(ms: number): IntervalParts {
-  const min = Math.max(1, Math.round(ms / 60_000));
-  if (min < 60) return { value: min, unit: 'min' };
-  const hours = Math.round(min / 60);
-  if (hours < 24) return { value: hours, unit: 'hour' };
-  const days = Math.round(hours / 24);
-  if (days < 30) return { value: days, unit: 'day' };
-  const months = Math.round((days / 30.44) * 10) / 10;
-  if (months < 12) return { value: months < 10 ? months : Math.round(months), unit: 'month' };
-  return { value: Math.round((days / 365.25) * 10) / 10, unit: 'year' };
-}
-
-/** Cards answered "Again" (or still in learning steps) within this window come back in the same session. */
+/** Cards answered wrong (or still in learning steps) within this window come back in the same session. */
 export const LEARN_AHEAD_MS = 20 * 60_000;
 
 export interface ReviewOutcome {

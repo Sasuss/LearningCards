@@ -28,7 +28,6 @@ function sourceFiles(dir: string): string[] {
 
 const DYNAMIC: Record<string, string[]> = {
   'stage.${s}': ['new', 'learning', 'young', 'mature'].map((s) => `stage.${s}`),
-  'units.${parts.unit}': ['min', 'hour', 'day', 'month', 'year'].map((u) => `units.${u}`),
 };
 
 function usedKeys(): Set<string> {

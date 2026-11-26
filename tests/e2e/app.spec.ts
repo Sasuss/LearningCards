@@ -67,7 +67,7 @@ test('import a zip of chapters, study one chapter, review, back up and restore',
     const title = (await page.locator('.flip-face[aria-hidden="false"] [data-testid="card-word"]').textContent())!.trim();
     expect(CHAPTER_1).toContain(title);
     seen.push(title);
-    await page.getByRole('button', { name: 'Knew it' }).click();
+    await page.getByRole('button', { name: 'Right', exact: true }).click();
   }
   expect(seen.sort()).toEqual([...CHAPTER_1].sort());
   await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible();
@@ -80,13 +80,18 @@ test('import a zip of chapters, study one chapter, review, back up and restore',
   await page.getByText('Word → sign', { exact: true }).click();
   await expect(page.getByText('About 7 cards in this session.')).toBeVisible();
   await page.getByRole('button', { name: 'Start' }).click();
-  for (let i = 0; i < 7; i++) {
-    await expect(page.getByText(`${i + 1} / 7`)).toBeVisible();
-    await page.getByRole('button', { name: 'Show answer' }).click();
+  // Only Right / Wrong / Skip under the card.
+  const answers = page.locator('footer').getByRole('button');
+  await expect(answers).toHaveText(['Wrong', 'Skip', 'Right']);
+  // A new card answered Right is in a 10-minute learning step, so each comes back once: 14 answers.
+  for (let i = 0; i < 14; i++) {
+    await expect(page.getByText(new RegExp(`^${i + 1} / \\d+$`))).toBeVisible();
+    await page.keyboard.press('Space');
     await expect(page.locator('main video')).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Easy/ })).toContainText('day');
-    await page.keyboard.press('4');
+    if (i % 2) await page.keyboard.press('ArrowRight');
+    else await page.getByRole('button', { name: 'Right', exact: true }).click();
   }
+  await expect(page.getByText('14 / 14')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Daily goal reached!' })).toBeVisible();
 
   // --- Data survives a reload; streak is 1 -----------------------------------------------
@@ -99,7 +104,7 @@ test('import a zip of chapters, study one chapter, review, back up and restore',
   // --- Stats --------------------------------------------------------------------------------
   await page.getByRole('link', { name: 'Stats' }).first().click();
   await expect(page.getByText('Cards studied')).toBeVisible();
-  await expect(page.locator('section').filter({ hasText: 'Cards studied' }).getByText('11')).toBeVisible();
+  await expect(page.locator('section').filter({ hasText: 'Cards studied' }).getByText('18')).toBeVisible();
 
   // --- Backup, wipe, restore -----------------------------------------------------------
   await page.getByRole('link', { name: 'Settings' }).first().click();
@@ -175,7 +180,7 @@ test('works at phone width without horizontal scrolling', async ({ page }) => {
   }
   await page.goto('/#/study/setup');
   await page.getByRole('button', { name: 'Start' }).click();
-  await page.getByRole('button', { name: 'Show answer' }).click();
+  await page.getByRole('button', { name: 'Card – click to flip' }).click();
   await expect(page.locator('main video')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

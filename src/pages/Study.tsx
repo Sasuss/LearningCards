@@ -2,19 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Check, Flame, PartyPopper, RotateCw, SkipForward, X } from 'lucide-react';
-import { srsKey, uid, type Card, type Direction } from '../db/schema';
+import { uid, type Card, type Direction } from '../db/schema';
 import { normalizeStudyConfig, updateSettings, useLoadedSettings, type Settings, type StudyConfig } from '../db/settings';
 import { useProgress } from '../hooks/data';
-import {
-  GRADES,
-  LEARN_AHEAD_MS,
-  Rating,
-  intervalParts,
-  previewDue,
-  recordPractice,
-  recordReview,
-  type Grade,
-} from '../study/fsrs';
+import { LEARN_AHEAD_MS, Rating, recordPractice, recordReview } from '../study/fsrs';
 import { reinsert, type QueueItem } from '../study/queue';
 import { loadSession, type SessionData } from '../study/session';
 import { CardMedia } from '../components/CardMedia';
@@ -234,40 +225,33 @@ export function StudyPage() {
     if (nextQueue.length === 0) setFinished(true);
   }, []);
 
-  const rate = useCallback(
-    async (grade: Grade) => {
-      if (!current || !data || busy) return;
+  /** Right or Wrong. In Review mode they are FSRS "Good" and "Again". */
+  const answer = useCallback(
+    async (right: boolean) => {
+      if (!current || !data || !config || busy) return;
       setBusy(true);
       try {
         const now = Date.now();
-        const { next } = await recordReview(current, grade, now, now - shownAt.current, sessionId.current);
-        data.srs.set(next.key, next);
+        const ms = now - shownAt.current;
         const rest = queue.slice(1);
-        const comesBack = next.due - now < LEARN_AHEAD_MS;
-        const nextQueue = comesBack ? reinsert(rest, { ...current, isNew: false }, grade === Rating.Again ? 3 : 6) : rest;
-        advance(nextQueue, grade === Rating.Again ? 'missed' : 'correct', current);
+        let nextQueue: QueueItem[];
+        if (config.mode === 'review') {
+          const { next } = await recordReview(current, right ? Rating.Good : Rating.Again, now, ms, sessionId.current);
+          data.srs.set(next.key, next);
+          // A card still in its first learning steps (new or just missed) comes back later in this session.
+          const comesBack = next.due - now < LEARN_AHEAD_MS;
+          nextQueue = comesBack ? reinsert(rest, { ...current, isNew: false }, right ? 6 : 3) : rest;
+        } else {
+          await recordPractice(current, right, now, ms, sessionId.current);
+          // Missed cards come back at the end of the round until you know them.
+          nextQueue = right ? rest : [...rest, current];
+        }
+        advance(nextQueue, right ? 'correct' : 'missed', current);
       } finally {
         setBusy(false);
       }
     },
-    [current, data, busy, queue, advance],
-  );
-
-  const practice = useCallback(
-    async (knew: boolean) => {
-      if (!current || busy) return;
-      setBusy(true);
-      try {
-        const now = Date.now();
-        await recordPractice(current, knew, now, now - shownAt.current, sessionId.current);
-        const rest = queue.slice(1);
-        // Missed cards come back at the end of the round until you know them.
-        advance(knew ? rest : [...rest, current], knew ? 'correct' : 'missed', current);
-      } finally {
-        setBusy(false);
-      }
-    },
-    [current, busy, queue, advance],
+    [current, data, config, busy, queue, advance],
   );
 
   /** Next card without grading: nothing is recorded, and a review card stays due. */
@@ -290,22 +274,14 @@ export function StudyPage() {
         flip();
         return;
       }
-      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 's') {
-        skip();
-        return;
-      }
-      if (!seenBack) return;
-      if (config.mode === 'review') {
-        const n = Number(e.key);
-        if (n >= 1 && n <= 4) void rate(GRADES[n - 1]);
-      } else {
-        if (e.key === '1' || e.key === 'ArrowLeft') void practice(false);
-        if (e.key === '2') void practice(true);
-      }
+      // Same order as the buttons: ← wrong, S skip, → right (1 and 2 work too).
+      if (e.key === 'ArrowLeft' || e.key === '1') void answer(false);
+      else if (e.key === 'ArrowRight' || e.key === '2') void answer(true);
+      else if (e.key.toLowerCase() === 's') skip();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [finished, current, config, seenBack, flip, skip, rate, practice, navigate]);
+  }, [finished, current, config, flip, skip, answer, navigate]);
 
   if (!settings || !config || !data) {
     return <div className="min-h-dvh bg-paper" />;
@@ -430,19 +406,6 @@ export function StudyPage() {
 
   // --- Card -------------------------------------------------------------------------
   if (!card || !current) return null;
-  const preview = seenBack && config.mode === 'review' ? previewDue(data.srs.get(srsKey(current.cardId, current.dir)), Date.now()) : null;
-  const gradeStyle: Record<Grade, string> = {
-    [Rating.Again]: 'border-clay text-clay hover:bg-clay-soft',
-    [Rating.Hard]: 'border-ochre text-ochre hover:bg-ochre-soft',
-    [Rating.Good]: 'border-pine bg-pine text-on-pine hover:bg-pine-strong',
-    [Rating.Easy]: 'border-sky text-sky hover:bg-sky/10',
-  } as Record<Grade, string>;
-  const gradeLabel: Record<Grade, string> = {
-    [Rating.Again]: t('grade.again'),
-    [Rating.Hard]: t('grade.hard'),
-    [Rating.Good]: t('grade.good'),
-    [Rating.Easy]: t('grade.easy'),
-  } as Record<Grade, string>;
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper">
@@ -467,51 +430,21 @@ export function StudyPage() {
       </main>
 
       <footer className="sticky bottom-0 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto flex max-w-3xl items-stretch gap-2">
-          <button
-            className="btn-secondary shrink-0 px-3"
-            disabled={busy}
-            onClick={skip}
-            aria-label={t('study.skip')}
-            title={t('study.skipHint')}
-          >
-            <SkipForward {...ICON} />
-            <span className="hidden sm:inline">{t('study.skip')}</span>
+        <div className="mx-auto grid max-w-3xl grid-cols-[1fr_auto_1fr] gap-2">
+          <button className="btn border-clay px-2 py-3 text-base text-clay hover:bg-clay-soft" disabled={busy} onClick={() => void answer(false)}>
+            <X {...ICON} />
+            {t('study.wrong')}
           </button>
-          {!seenBack ? (
-            <button className="btn-primary flex-1 py-3 text-base" onClick={flip}>
-              {t('study.show')}
-            </button>
-          ) : config.mode === 'review' ? (
-            <div className="grid flex-1 grid-cols-4 gap-2">
-              {GRADES.map((g) => {
-                const parts = preview ? intervalParts(preview[g] - Date.now()) : null;
-                return (
-                  <button key={g} className={`btn flex-col gap-0 px-1 py-2 ${gradeStyle[g]}`} disabled={busy} onClick={() => void rate(g)}>
-                    <span>{gradeLabel[g]}</span>
-                    <span className="text-xs font-normal opacity-80 tabular-nums">
-                      {parts ? t(`units.${parts.unit}`, { count: parts.value }) : ''}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="grid flex-1 grid-cols-2 gap-2">
-              <button className="btn border-clay py-3 text-clay hover:bg-clay-soft" disabled={busy} onClick={() => void practice(false)}>
-                <X {...ICON} />
-                {t('study.missed')}
-              </button>
-              <button className="btn-primary py-3" disabled={busy} onClick={() => void practice(true)}>
-                <Check {...ICON} />
-                {t('study.knew')}
-              </button>
-            </div>
-          )}
+          <button className="btn-secondary px-3 py-3 text-base" disabled={busy} onClick={skip} title={t('study.skipHint')}>
+            <SkipForward {...ICON} />
+            {t('study.skip')}
+          </button>
+          <button className="btn-primary px-2 py-3 text-base" disabled={busy} onClick={() => void answer(true)}>
+            <Check {...ICON} />
+            {t('study.right')}
+          </button>
         </div>
-        <p className="mx-auto mt-2 hidden max-w-3xl text-center text-xs text-muted sm:block">
-          {config.mode === 'review' ? t('study.keysReview') : t('study.keysPractice')}
-        </p>
+        <p className="mx-auto mt-2 hidden max-w-3xl text-center text-xs text-muted sm:block">{t('study.keys')}</p>
       </footer>
     </div>
   );

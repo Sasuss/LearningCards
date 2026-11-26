@@ -214,9 +214,9 @@
   "study": {
     "exit": "End session",
     "progress": "Session progress",
-    "show": "Show answer",
-    "missed": "Missed it",
-    "knew": "Knew it",
+    "wrong": "Wrong",
+    "right": "Right",
+    "keys": "Space flip · ← wrong · → right · S skip · Esc end",
     "caughtUp": "All caught up!",
     "nextDue": "Next review: {{when}}.",
     "nothingDue": "Nothing is scheduled for these decks.",
@@ -226,28 +226,8 @@
     "flipLabel": "Card – click to flip",
     "skip": "Skip",
     "skipHint": "Next card without marking it right or wrong",
-    "keysReview": "Space flip · 1–4 rate · → skip · Esc end",
-    "keysPractice": "Space flip · 1 missed · 2 knew · → skip · Esc end",
     "noProblems": "No often-missed cards in these decks.",
     "noMissed": "You missed no cards from these decks in your last session."
-  },
-  "grade": {
-    "again": "Again",
-    "hard": "Hard",
-    "good": "Good",
-    "easy": "Easy"
-  },
-  "units": {
-    "min_one": "{{count}} min",
-    "min_other": "{{count}} min",
-    "hour_one": "{{count}} h",
-    "hour_other": "{{count}} h",
-    "day_one": "{{count}} day",
-    "day_other": "{{count}} days",
-    "month_one": "{{count}} mo",
-    "month_other": "{{count}} mo",
-    "year_one": "{{count}} yr",
-    "year_other": "{{count}} yr"
   },
   "summary": {
     "title": "Session complete",
