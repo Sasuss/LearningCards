@@ -71,9 +71,9 @@ Use *Settings → Backup* to download everything (decks, videos, progress) as on
 
 ## Deploying
 
-Every push to `main` is tested, built and copied to the VPS by GitHub Actions
-(`.github/workflows/deploy.yml`). One-time setup of the DNS record at WEDOS, nginx + HTTPS on the server, the SSH
-key and the GitHub secrets: [deploy/README.md](deploy/README.md).
+Live at **https://karticky.alexanderklimes.cz**. Every push to `main` is tested, built and uploaded to the VPS by
+GitHub Actions (`.github/workflows/deploy.yml`); how the server, key and secrets are set up:
+[deploy/README.md](deploy/README.md).
 
 `npm run build` produces a static site in `dist/` that also works from any other static host or sub-path (hash
 routing, relative asset paths).

@@ -69,7 +69,9 @@ jobs:
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
           SSH="ssh -i $HOME/.ssh/deploy_key -p ${DEPLOY_PORT:-22} -o StrictHostKeyChecking=yes"
-          TARGET="$DEPLOY_USER@$DEPLOY_HOST:${DEPLOY_PATH%/}/"
+          # The key on the server is limited (rrsync) to the site folder, so "." is that folder.
+          DEPLOY_PATH="${DEPLOY_PATH:-.}"
+          TARGET="${DEPLOY_USER:-deploy}@$DEPLOY_HOST:${DEPLOY_PATH%/}/"
           # 1) New hashed assets first, so the old index.html never points at missing files.
           rsync -rlz --checksum -e "$SSH" dist/assets/ "${TARGET}assets/"
           # 2) Everything else (index.html, service worker, icons); remove files no longer in the build.
