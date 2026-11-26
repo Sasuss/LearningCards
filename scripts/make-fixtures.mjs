@@ -8,6 +8,7 @@
  *   videos/Lekce 1/*.webm, videos/Lekce 2/*.webm   - a folder to import
  *   signs.zip     - "Znaky/Lekce 1/...", "Znaky/Lekce 2/..." with UTF-8 names
  *   cp852.zip     - names stored in CP852 without the UTF-8 flag (like Czech Windows)
+ *   OneDrive_1_11-26-2026.zip - like a OneDrive download of two selected chapter folders
  */
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile, rm } from 'node:fs/promises';
@@ -120,6 +121,11 @@ export async function makeFixtures(outDir) {
     await writeFile(p, f.data);
   }
   await writeFile(join(outDir, 'signs.zip'), await zip(files.map((f) => [`Znaky/${f.chapter}/${f.word}.webm`, f.data])));
+  // What OneDrive's Download gives for several selected folders: generic name, chapters at the root.
+  await writeFile(
+    join(outDir, 'OneDrive_1_11-26-2026.zip'),
+    await zip(files.map((f) => [`${f.chapter}/${f.word}.webm`, f.data])),
+  );
   await writeFile(
     join(outDir, 'cp852.zip'),
     await zip(

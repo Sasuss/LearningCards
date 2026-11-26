@@ -2,16 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AlertTriangle, CheckCircle2, FileArchive, Files, FolderOpen, HardDrive, Image as ImageIcon, Link2, Music, Video } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Cloud, ExternalLink, FileArchive, Files, FolderOpen, Image as ImageIcon, Music, Video } from 'lucide-react';
 import { db, type MediaKind } from '../db/schema';
-import { useSettings } from '../db/settings';
 import { buildPlan, defaultPlanOptions, markDuplicates } from '../import/plan';
 import { canPlay, formatBytes } from '../import/media';
 import { hasNumberPrefix, cleanTitle, stripExtension, baseName } from '../import/deriveTitle';
 import { commitImport, type ImportProgress, type ImportResult, type OnExisting } from '../import/commit';
 import { isZipFile, scanZip } from '../import/sources/zip';
 import { filesFromDirectoryInput, filesFromDrop, scanFiles } from '../import/sources/files';
-import { DriveError, scanDriveFolder } from '../import/sources/drive';
 import type { ImportPlan, PlanOptions, ScannedSource } from '../import/types';
 import { restoreBackup } from '../backup/backup';
 import { ICON, PageHeader, ProgressBar, Segmented, Toggle } from '../components/ui';
@@ -20,10 +18,6 @@ import { studyLink } from './Home';
 type Phase = 'pick' | 'scanning' | 'preview' | 'importing' | 'done' | 'backup';
 
 const KIND_ICON: Record<MediaKind, typeof Video> = { video: Video, audio: Music, image: ImageIcon };
-
-export function googleApiKey(settingsKey: string): string {
-  return settingsKey.trim() || (import.meta.env.VITE_GOOGLE_API_KEY as string | undefined) || '';
-}
 
 function DropZone({ onFiles, children }: { onFiles: (dt: DataTransfer) => void; children: React.ReactNode }) {
   const [over, setOver] = useState(false);
@@ -51,7 +45,6 @@ function DropZone({ onFiles, children }: { onFiles: (dt: DataTransfer) => void; 
 export function ImportPage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
-  const settings = useSettings();
   const decks = useLiveQuery(() => db.decks.orderBy('name').toArray(), []);
 
   const [phase, setPhase] = useState<Phase>('pick');
@@ -66,13 +59,12 @@ export function ImportPage() {
   const [onExisting, setOnExisting] = useState<OnExisting>('replace');
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
-  const [driveLink, setDriveLink] = useState('');
   const [space, setSpace] = useState<{ usage: number; quota: number } | null>(null);
   const [backupFile, setBackupFile] = useState<File | null>(null);
   const [backupMsg, setBackupMsg] = useState('');
   const abortRef = useRef<AbortController | null>(null);
-
-  const apiKey = googleApiKey(settings.googleApiKey);
+  const zipInput = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     navigator.storage?.estimate?.().then((e) => setSpace({ usage: e.usage ?? 0, quota: e.quota ?? 0 }));
@@ -110,6 +102,7 @@ export function ImportPage() {
         setPhase('backup');
         return;
       }
+      if (!s.name) s.name = t('import.newDeckName');
       if (s.items.length === 0 && !s.manifest) {
         setError(t('import.noMedia', { count: s.skipped.length }));
         setPhase('pick');
@@ -128,7 +121,6 @@ export function ImportPage() {
   };
 
   const errorText = (e: unknown): string => {
-    if (e instanceof DriveError) return t(`drive.error.${e.code}`);
     if (e instanceof Error && /zip|signature|end of central/i.test(e.message)) return t('import.badZip');
     return t('import.failed', { message: e instanceof Error ? e.message : String(e) });
   };
@@ -206,18 +198,29 @@ export function ImportPage() {
                 <label className="btn-primary cursor-pointer">
                   <FileArchive {...ICON} />
                   {t('import.chooseZip')}
-                  <input type="file" accept=".zip,application/zip" className="sr-only" onChange={(e) => onZip(e.target.files?.[0])} />
+                  <input
+                    ref={zipInput}
+                    type="file"
+                    accept=".zip,application/zip"
+                    className="sr-only"
+                    onChange={(e) => {
+                      onZip(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
                 </label>
                 <label className="btn-secondary cursor-pointer">
                   <FolderOpen {...ICON} />
                   {t('import.chooseFolder')}
                   <input
+                    ref={folderInput}
                     type="file"
                     className="sr-only"
                     {...({ webkitdirectory: '', directory: '' } as object)}
                     onChange={(e) => {
                       if (!e.target.files?.length) return;
                       const { files, name } = filesFromDirectoryInput(e.target.files);
+                      e.target.value = '';
                       void startScan(async () => scanFiles(files, 'folder', name));
                     }}
                   />
@@ -242,43 +245,39 @@ export function ImportPage() {
           )}
         </DropZone>
 
-        <section className="panel mt-6 p-5">
-          <h2 className="flex items-center gap-2 text-lg font-bold">
-            <HardDrive {...ICON} />
-            {t('drive.title')}
+        <section className="panel mt-6 p-5" aria-labelledby="onedrive-title">
+          <h2 id="onedrive-title" className="flex items-center gap-2 text-lg font-bold">
+            <Cloud {...ICON} />
+            {t('onedrive.title')}
           </h2>
-          <p className="mt-1 text-muted">{t('drive.subtitle')}</p>
-          <form
-            className="mt-4 flex flex-col gap-2 sm:flex-row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void startScan(() => scanDriveFolder(driveLink, apiKey));
-            }}
-          >
-            <div className="relative flex-1">
-              <Link2 size={18} strokeWidth={2.4} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
-              <input
-                className="field pl-9"
-                value={driveLink}
-                onChange={(e) => setDriveLink(e.target.value)}
-                placeholder="https://drive.google.com/drive/folders/…"
-                aria-label={t('drive.link')}
-                disabled={busy}
-              />
-            </div>
-            <button className="btn-primary" disabled={busy || !driveLink.trim() || !apiKey}>
-              {t('drive.load')}
-            </button>
-          </form>
-          {!apiKey && (
-            <p className="mt-3 rounded-md bg-ochre-soft p-3 text-sm">
-              {t('drive.noKey')}{' '}
-              <Link to="/settings#drive" className="font-semibold underline">
-                {t('drive.openSettings')}
-              </Link>
-            </p>
-          )}
-          <p className="mt-3 text-sm text-muted">{t('drive.zipTip')}</p>
+          <p className="mt-1 text-muted">{t('onedrive.subtitle')}</p>
+          <ol className="mt-4 grid gap-3 sm:grid-cols-2">
+            <li className="flex flex-col rounded-md border border-line p-4">
+              <h3 className="font-semibold">{t('onedrive.syncedTitle')}</h3>
+              <p className="mt-1 flex-1 text-sm text-muted">{t('onedrive.syncedText')}</p>
+              <div className="mt-3">
+                <button type="button" className="btn-secondary btn-sm" disabled={busy} onClick={() => folderInput.current?.click()}>
+                  <FolderOpen {...ICON} />
+                  {t('import.chooseFolder')}
+                </button>
+              </div>
+            </li>
+            <li className="flex flex-col rounded-md border border-line p-4">
+              <h3 className="font-semibold">{t('onedrive.webTitle')}</h3>
+              <p className="mt-1 flex-1 text-sm text-muted">{t('onedrive.webText')}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a href="https://onedrive.live.com/" target="_blank" rel="noopener noreferrer" className="btn-secondary btn-sm">
+                  <ExternalLink {...ICON} />
+                  {t('onedrive.open')}
+                </a>
+                <button type="button" className="btn-secondary btn-sm" disabled={busy} onClick={() => zipInput.current?.click()}>
+                  <FileArchive {...ICON} />
+                  {t('import.chooseZip')}
+                </button>
+              </div>
+            </li>
+          </ol>
+          <p className="mt-3 text-sm text-muted">{t('onedrive.phoneTip')}</p>
         </section>
       </>
     );

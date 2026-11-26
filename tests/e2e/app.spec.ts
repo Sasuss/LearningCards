@@ -144,6 +144,27 @@ test('decodes Czech file names from a Windows (CP852) zip', async ({ page }) => 
   await expect(page.getByLabel('Deck name')).toHaveValue('cp852');
 });
 
+test('imports a OneDrive download zip without using its generic name', async ({ page }) => {
+  await page.goto('/#/import');
+  const onedrive = page.getByRole('region', { name: 'From OneDrive' });
+  await expect(onedrive.getByRole('link', { name: 'Open OneDrive' })).toHaveAttribute('href', 'https://onedrive.live.com/');
+  // The panel's buttons open the same pickers as the drop zone.
+  const [folderChooser] = await Promise.all([page.waitForEvent('filechooser'), onedrive.getByRole('button', { name: 'Choose folder' }).click()]);
+  expect(await folderChooser.element().getAttribute('webkitdirectory')).not.toBeNull();
+  const [zipChooser] = await Promise.all([page.waitForEvent('filechooser'), onedrive.getByRole('button', { name: 'Choose zip' }).click()]);
+  await zipChooser.setFiles(join(FIXTURES, 'OneDrive_1_11-26-2026.zip'));
+
+  await expect(page.getByRole('heading', { name: 'Check before importing' })).toBeVisible();
+  await expect(page.getByLabel('Deck name').nth(0)).toHaveValue('Lekce 1');
+  await expect(page.getByLabel('Deck name').nth(1)).toHaveValue('Lekce 2');
+  await expect(page.getByLabel('Group').nth(0)).toHaveValue('');
+  await page.getByRole('button', { name: 'Import 7 cards' }).click();
+  await expect(page.getByText('7 cards added.')).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByText(/OneDrive_1/)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Lekce 2\s*3 cards/ })).toBeVisible();
+});
+
 test('imports a folder and merges into an existing deck', async ({ page }) => {
   await page.goto('/#/import');
   await page.locator('input[webkitdirectory]').setInputFiles(join(FIXTURES, 'videos', 'Lekce 1'));

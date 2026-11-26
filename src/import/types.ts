@@ -23,8 +23,10 @@ export const BACKUP_MANIFEST_NAME = 'learning-cards-backup.json';
 
 export interface ScannedSource {
   source: DeckSource;
-  /** Display name of the source: zip name without extension, folder name, Drive folder name. */
+  /** Display name of the source: zip name without extension or folder name ('' if unknown). */
   name: string;
+  /** The name is a generic one (e.g. OneDrive's "OneDrive_1_11-26-2026"), not a real title. */
+  genericName?: boolean;
   items: ImportItem[];
   /** Paths of files that were not media (shown to the user). */
   skipped: string[];

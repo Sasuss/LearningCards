@@ -7,5 +7,6 @@ import { makeFixtures } from '../../scripts/make-fixtures.mjs';
 export const FIXTURES = fileURLToPath(new URL('./.generated', import.meta.url));
 
 export default async function globalSetup() {
-  if (!existsSync(join(FIXTURES, 'signs.zip'))) await makeFixtures(FIXTURES);
+  const expected = ['signs.zip', 'cp852.zip', 'OneDrive_1_11-26-2026.zip'];
+  if (!expected.every((f) => existsSync(join(FIXTURES, f)))) await makeFixtures(FIXTURES);
 }

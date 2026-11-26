@@ -123,7 +123,7 @@ export async function exportBackup(onProgress?: ProgressFn): Promise<{ blob: Blo
     cards,
     srs,
     reviews,
-    settings: { ...settings, googleApiKey: '' },
+    settings,
     media: mediaMeta,
   };
   await writer.add(BACKUP_MANIFEST_NAME, new TextReader(JSON.stringify(data)));
@@ -183,7 +183,7 @@ export async function restoreBackup(file: Blob, mode: 'merge' | 'replace', onPro
   });
 
   if (mode === 'replace' && data.settings) {
-    const { googleApiKey: _key, ...rest } = data.settings;
+    const { googleApiKey: _removed, ...rest } = data.settings as Settings & { googleApiKey?: string };
     await updateSettings(rest);
   }
 

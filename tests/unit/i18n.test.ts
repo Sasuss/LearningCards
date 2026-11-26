@@ -27,7 +27,6 @@ function sourceFiles(dir: string): string[] {
 }
 
 const DYNAMIC: Record<string, string[]> = {
-  'drive.error.${e.code}': ['no-key', 'bad-key', 'not-found', 'forbidden', 'quota', 'not-folder', 'network'].map((c) => `drive.error.${c}`),
   'stage.${s}': ['new', 'learning', 'young', 'mature'].map((s) => `stage.${s}`),
   'units.${parts.unit}': ['min', 'hour', 'day', 'month', 'year'].map((u) => `units.${u}`),
 };

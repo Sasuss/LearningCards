@@ -4,7 +4,7 @@ export type MediaKind = 'video' | 'audio' | 'image';
 /** forward = see the front (word), recall the back (sign). reverse = see the back, name the front. */
 export type Direction = 'forward' | 'reverse';
 export type StudyMode = 'review' | 'practice';
-export type DeckSource = 'zip' | 'folder' | 'files' | 'drive' | 'manual' | 'backup';
+export type DeckSource = 'zip' | 'folder' | 'files' | 'manual' | 'backup';
 
 export interface Deck {
   id: string;

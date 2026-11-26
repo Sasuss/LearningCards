@@ -77,7 +77,7 @@ export function buildPlan(scan: ScannedSource, opts: PlanOptions): ImportPlan {
       deck = {
         key: key || '__root__',
         name: isSplit && folder ? cleanTitle(folder) : scan.manifest?.name || rootName,
-        group: isSplit ? rootName : scan.manifest?.group,
+        group: isSplit ? wrapperName || (scan.genericName ? undefined : rootName) : scan.manifest?.group,
         cards: [],
       };
       decks.set(key, deck);

@@ -36,7 +36,7 @@
     "newDeck": "New deck",
     "otherDecks": "Other decks",
     "emptyTitle": "Start with your videos",
-    "emptyText": "Import a zip, a folder or a shared Google Drive folder of sign videos. Each file becomes a card named after the file – gold.mp4 becomes \"gold\".",
+    "emptyText": "Import a zip or a folder of sign videos – for example straight from your OneDrive. Each file becomes a card named after the file – gold.mp4 becomes \"gold\".",
     "importVideos": "Import videos"
   },
   "deck": {
@@ -169,24 +169,6 @@
     "backupFound": "This is a Learning Cards backup",
     "backupText": "Restore it to bring back its decks, cards, videos and progress. Anything already on this device is kept.",
     "restoreMerge": "Restore backup"
-  },
-  "drive": {
-    "title": "Google Drive",
-    "subtitle": "Paste a link to a Drive folder shared as \"Anyone with the link\". Subfolders become decks.",
-    "link": "Google Drive folder link",
-    "load": "Load folder",
-    "noKey": "Importing from Drive needs a Google API key.",
-    "openSettings": "Add one in Settings",
-    "zipTip": "Tip: you can also download the folder from Drive (it comes as a zip) and import that zip.",
-    "error": {
-      "no-key": "Add a Google API key in Settings first.",
-      "bad-key": "Google rejected the API key. Check it in Settings, and that the Google Drive API is enabled for it.",
-      "not-found": "Folder not found. Check the link, and that the folder is shared as \"Anyone with the link\".",
-      "forbidden": "Google refused access. Make sure the folder is shared as \"Anyone with the link\" and the API key allows this site.",
-      "quota": "Google's download limit was reached. Wait a while and try again, or download the folder as a zip.",
-      "not-folder": "That link is not a folder. Paste the link of the folder that holds the videos.",
-      "network": "Couldn't reach Google Drive. Check your connection."
-    }
   },
   "setup": {
     "title": "Study",
@@ -336,12 +318,6 @@
     "muted": "Start muted",
     "mutedHint": "Sign videos rarely need sound, and browsers only autoplay muted videos.",
     "speed": "Default speed",
-    "driveHint": "Needed only for importing from a Google Drive link.",
-    "apiKey": "Google API key",
-    "driveStep1": "Open console.cloud.google.com and create a project (free).",
-    "driveStep2": "In \"APIs & Services\", enable the Google Drive API.",
-    "driveStep3": "Under \"Credentials\", create an API key and restrict it to the Google Drive API and this site's address.",
-    "driveStep4": "Paste the key here and save. It stays on this device.",
     "storage": "Storage",
     "storageHint": "Your cards and videos are stored in this browser, on this device only.",
     "storageUsed": "{{used}} used of about {{quota}} available",
@@ -385,5 +361,15 @@
     "more_other": "…and {{count}} more.",
     "homeLink_one": "{{count}} card you often miss – practice it",
     "homeLink_other": "{{count}} cards you often miss – practice them"
+  },
+  "onedrive": {
+    "title": "From OneDrive",
+    "subtitle": "No sign-in needed. Use whichever of these fits:",
+    "syncedTitle": "OneDrive on this computer",
+    "syncedText": "If OneDrive syncs to this computer, choose the chapter folder inside your OneDrive folder (in File Explorer it is listed as OneDrive).",
+    "webTitle": "On the OneDrive website or a shared link",
+    "webText": "Open the folder, select it (or the chapter folders inside) and click Download. OneDrive saves a zip – choose that zip here.",
+    "open": "Open OneDrive",
+    "phoneTip": "On a phone: tap Choose files and pick the videos from OneDrive in the file picker."
   }
 }

@@ -46,7 +46,7 @@
     "newDeck": "Nový balíček",
     "otherDecks": "Ostatní balíčky",
     "emptyTitle": "Začněte svými videi",
-    "emptyText": "Importujte zip, složku nebo sdílenou složku na Google Disku se znakovými videi. Z každého souboru vznikne karta pojmenovaná podle souboru – z gold.mp4 bude „gold“.",
+    "emptyText": "Importujte zip nebo složku se znakovými videi – třeba rovnou z OneDrivu. Z každého souboru vznikne karta pojmenovaná podle souboru – z gold.mp4 bude „gold“.",
     "importVideos": "Importovat videa"
   },
   "deck": {
@@ -205,24 +205,6 @@
     "backupFound": "Toto je záloha Learning Cards",
     "backupText": "Obnovením vrátíte její balíčky, karty, videa i pokrok. Data, která už na zařízení máte, zůstanou.",
     "restoreMerge": "Obnovit zálohu"
-  },
-  "drive": {
-    "title": "Google Disk",
-    "subtitle": "Vložte odkaz na složku na Disku sdílenou jako „Kdokoli s odkazem“. Z podsložek vzniknou balíčky.",
-    "link": "Odkaz na složku na Google Disku",
-    "load": "Načíst složku",
-    "noKey": "Import z Disku potřebuje klíč Google API.",
-    "openSettings": "Přidejte ho v Nastavení",
-    "zipTip": "Tip: složku můžete na Disku také stáhnout (stáhne se jako zip) a importovat ten zip.",
-    "error": {
-      "no-key": "Nejdřív v Nastavení přidejte klíč Google API.",
-      "bad-key": "Google klíč API odmítl. Zkontrolujte ho v Nastavení a ověřte, že má povolené Google Drive API.",
-      "not-found": "Složka nenalezena. Zkontrolujte odkaz a že je složka sdílená jako „Kdokoli s odkazem“.",
-      "forbidden": "Google přístup odmítl. Ověřte, že je složka sdílená jako „Kdokoli s odkazem“ a klíč API povoluje tento web.",
-      "quota": "Byl dosažen limit stahování Googlu. Chvíli počkejte a zkuste to znovu, nebo složku stáhněte jako zip.",
-      "not-folder": "Odkaz nevede na složku. Vložte odkaz na složku, ve které jsou videa.",
-      "network": "Nepodařilo se spojit s Google Diskem. Zkontrolujte připojení."
-    }
   },
   "setup": {
     "title": "Učení",
@@ -404,12 +386,6 @@
     "muted": "Začínat bez zvuku",
     "mutedHint": "Znaková videa zvuk většinou nepotřebují a prohlížeče automaticky přehrávají jen ztlumená videa.",
     "speed": "Výchozí rychlost",
-    "driveHint": "Potřeba jen pro import z odkazu na Google Disk.",
-    "apiKey": "Klíč Google API",
-    "driveStep1": "Otevřete console.cloud.google.com a vytvořte projekt (zdarma).",
-    "driveStep2": "V části „APIs & Services“ povolte Google Drive API.",
-    "driveStep3": "V části „Credentials“ vytvořte klíč API a omezte ho na Google Drive API a adresu tohoto webu.",
-    "driveStep4": "Vložte klíč sem a uložte. Zůstane jen na tomto zařízení.",
     "storage": "Úložiště",
     "storageHint": "Karty a videa jsou uložené v tomto prohlížeči, jen na tomto zařízení.",
     "storageUsed": "Využito {{used}} z přibližně {{quota}}",
@@ -463,5 +439,15 @@
     "homeLink_few": "{{count}} karty, ve kterých často chybujete – procvičit",
     "homeLink_many": "{{count}} karty, ve kterých často chybujete – procvičit",
     "homeLink_other": "{{count}} karet, ve kterých často chybujete – procvičit"
+  },
+  "onedrive": {
+    "title": "Z OneDrivu",
+    "subtitle": "Bez přihlašování. Použijte, co vám vyhovuje:",
+    "syncedTitle": "OneDrive v tomto počítači",
+    "syncedText": "Pokud se OneDrive synchronizuje do tohoto počítače, vyberte složku s lekcí ve složce OneDrive (v Průzkumníku souborů je vedená jako OneDrive).",
+    "webTitle": "Na webu OneDrive nebo ze sdíleného odkazu",
+    "webText": "Otevřete složku, označte ji (nebo složky lekcí v ní) a klikněte na Stáhnout. OneDrive uloží zip – ten pak vyberte tady.",
+    "open": "Otevřít OneDrive",
+    "phoneTip": "Na telefonu: klepněte na Vybrat soubory a ve výběru souborů zvolte videa z OneDrivu."
   }
 }

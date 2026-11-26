@@ -36,7 +36,6 @@ export interface Settings {
   loop: boolean;
   muted: boolean;
   playbackRate: number;
-  googleApiKey: string;
   lastStudy: StudyConfig | null;
 }
 
@@ -50,7 +49,6 @@ export const DEFAULT_SETTINGS: Settings = {
   loop: true,
   muted: true,
   playbackRate: 1,
-  googleApiKey: '',
   lastStudy: null,
 };
 
@@ -58,7 +56,9 @@ const SETTINGS_KEY = 'settings';
 
 export async function getSettings(): Promise<Settings> {
   const row = await db.settings.get(SETTINGS_KEY);
-  return { ...DEFAULT_SETTINGS, ...((row?.value as Partial<Settings>) ?? {}) };
+  // googleApiKey belonged to the removed Google Drive import; drop it from old saved settings.
+  const { googleApiKey: _removed, ...stored } = (row?.value as Partial<Settings> & { googleApiKey?: string }) ?? {};
+  return { ...DEFAULT_SETTINGS, ...stored };
 }
 
 export async function updateSettings(patch: Partial<Settings>): Promise<Settings> {

@@ -76,9 +76,6 @@ export function SettingsPage() {
   const [restoreMode, setRestoreMode] = useState<'merge' | 'replace'>('merge');
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [confirmRestore, setConfirmRestore] = useState(false);
-  const [keyDraft, setKeyDraft] = useState(settings.googleApiKey);
-
-  useEffect(() => setKeyDraft(settings.googleApiKey), [settings.googleApiKey]);
 
   const refreshStorage = async () => {
     const est = await navigator.storage?.estimate?.();
@@ -89,9 +86,6 @@ export function SettingsPage() {
     void refreshStorage();
   }, []);
 
-  useEffect(() => {
-    if (window.location.hash.endsWith('#drive')) document.getElementById('drive')?.scrollIntoView();
-  }, []);
 
   const set = (patch: Partial<Settings>) => void updateSettings(patch);
 
@@ -193,34 +187,6 @@ export function SettingsPage() {
               options={SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }))}
             />
           </div>
-        </Section>
-
-        <Section id="drive" title={t('drive.title')} hint={t('settings.driveHint')}>
-          <div>
-            <label className="label" htmlFor="apikey">
-              {t('settings.apiKey')}
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="apikey"
-                className="field font-mono text-sm"
-                value={keyDraft}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="AIza…"
-                onChange={(e) => setKeyDraft(e.target.value)}
-              />
-              <button className="btn-secondary" disabled={keyDraft === settings.googleApiKey} onClick={() => set({ googleApiKey: keyDraft.trim() })}>
-                {t('common.save')}
-              </button>
-            </div>
-          </div>
-          <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">
-            <li>{t('settings.driveStep1')}</li>
-            <li>{t('settings.driveStep2')}</li>
-            <li>{t('settings.driveStep3')}</li>
-            <li>{t('settings.driveStep4')}</li>
-          </ol>
         </Section>
 
         <Section title={t('settings.storage')} hint={t('settings.storageHint')}>
