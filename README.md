@@ -71,9 +71,12 @@ Use *Settings → Backup* to download everything (decks, videos, progress) as on
 
 ## Deploying
 
-`npm run build` produces a static site in `dist/` that works from any static host or sub-path (hash routing,
-relative asset paths), for example Cloudflare Pages, Netlify or GitHub Pages: point the host at `npm run build`
-with output directory `dist`.
+Every push to `main` is tested, built and copied to the VPS by GitHub Actions
+(`.github/workflows/deploy.yml`). One-time setup of the DNS record at WEDOS, nginx + HTTPS on the server, the SSH
+key and the GitHub secrets: [deploy/README.md](deploy/README.md).
+
+`npm run build` produces a static site in `dist/` that also works from any other static host or sub-path (hash
+routing, relative asset paths).
 
 ## Project layout
 
