@@ -1,6 +1,7 @@
 # Builds the app and copies it to the VPS on every push to main (or by hand from the Actions tab).
 # Setup (DNS, server, SSH key, secrets): see deploy/README.md. Until the DEPLOY_* secrets exist,
-# the workflow still checks and builds the app but skips the upload.
+# the workflow still checks and builds the app but skips the upload. DEPLOY_HOST, DEPLOY_USER and
+# DEPLOY_KNOWN_HOSTS may also be repository Variables; DEPLOY_SSH_KEY must be a Secret.
 name: Deploy
 
 on:
@@ -21,9 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -37,10 +38,14 @@ jobs:
       - name: Build (type-check + Vite)
         run: npm run build
 
+      - name: Stamp the version
+        # https://karticky.alexanderklimes.cz/version.txt shows which commit is live.
+        run: echo "$GITHUB_SHA" > dist/version.txt
+
       - name: Check deploy settings
         id: settings
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST || vars.DEPLOY_HOST }}
         run: |
           if [ -z "$DEPLOY_HOST" ]; then
             echo "::notice::DEPLOY_HOST is not set yet – built the app but skipped the upload (see deploy/README.md)."
@@ -53,7 +58,7 @@ jobs:
         if: steps.settings.outputs.ready == 'true'
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS || vars.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
@@ -63,10 +68,10 @@ jobs:
       - name: Upload to the server
         if: steps.settings.outputs.ready == 'true'
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST || vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER || vars.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || vars.DEPLOY_PATH }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || vars.DEPLOY_PORT }}
         run: |
           SSH="ssh -i $HOME/.ssh/deploy_key -p ${DEPLOY_PORT:-22} -o StrictHostKeyChecking=yes"
           # The key on the server is limited (rrsync) to the site folder, so "." is that folder.
