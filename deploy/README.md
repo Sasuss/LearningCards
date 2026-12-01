@@ -3,9 +3,10 @@
 How it fits together:
 
 - **WEDOS DNS**: `karticky.alexanderklimes.cz` points at the VPS (81.2.240.49).
-- **VPS**: the Caddy container from the Planicek project (`~/planicek`) owns ports 80/443. Its `Caddyfile` has a
-  second site for `karticky.alexanderklimes.cz` that serves `/home/deploy/learning-cards` (mounted read-only at
-  `/srv-karticky`) with automatic HTTPS. That config lives in the Planicek repo.
+- **VPS**: the Caddy container from the Planicek project (`~/planicek`) owns ports 80/443 and also loads every
+  `~/sites/*.caddy` file. This site's config is `~/sites/karticky.caddy` (on the server, not in any repo); it serves
+  `~/www/karticky` (mounted read-only at `/www/karticky`) with automatic HTTPS. `~/sites/README.md` explains how to
+  add more sites.
 - **GitHub**: on every push to `main`, `.github/workflows/deploy.yml` runs the unit tests, builds the app and
   uploads `dist/` with rsync.
 
@@ -15,7 +16,7 @@ GitHub logs in as `deploy` with a key used only for this site. On the VPS its li
 `/home/deploy/.ssh/authorized_keys` starts with
 
 ```
-command="/usr/bin/rrsync /home/deploy/learning-cards",restrict ssh-ed25519 …
+command="/usr/bin/rrsync /home/deploy/www/karticky",restrict ssh-ed25519 …
 ```
 
 so it can only rsync into that folder: no shell, no other files. The private key is
@@ -45,5 +46,7 @@ time they're opened. Users' decks and videos stay in their own browsers; nothing
 - **`Host key verification failed`**: `DEPLOY_KNOWN_HOSTS` is empty or for another address than `DEPLOY_HOST`.
 - **`Permission denied (publickey)`**: the key line in `authorized_keys` is missing or `DEPLOY_SSH_KEY` is incomplete.
 - **Site shows 404**: the folder is empty; run the workflow.
-- **Caddy problems**: `cd ~/planicek && docker compose -f docker-compose.prod.yml logs caddy`. After changing the
-  Caddyfile, recreate only Caddy: `docker compose -f docker-compose.prod.yml up -d --no-deps caddy`.
+- **Caddy problems**: `docker logs planicek-caddy-1`. After editing `~/sites/karticky.caddy`, check and load it
+  without a restart: `docker exec planicek-caddy-1 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`,
+  then the same with `caddy reload`.
+- **Which version is live**: https://karticky.alexanderklimes.cz/version.txt shows the commit id.
